@@ -1,3 +1,4 @@
+import type { Customization } from "../types/customization";
 import type { Portfolio, Profile, TemplateMeta } from "../types/profile";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -58,11 +59,12 @@ export async function fetchTemplates(): Promise<TemplateMeta[]> {
 export async function previewTemplate(
   profile: Profile,
   templateId: string,
+  customization?: Customization,
 ): Promise<string> {
   const response = await fetch(`${API_BASE}/api/portfolio/preview`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profile, template_id: templateId }),
+    body: JSON.stringify({ profile, template_id: templateId, customization }),
   });
   if (!response.ok) throw new Error(await errorMessage(response));
   const body = await response.json();
@@ -72,13 +74,14 @@ export async function previewTemplate(
 export async function generatePortfolio(
   profile: Profile,
   templateId: string,
+  customization?: Customization,
 ): Promise<Portfolio> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}/api/portfolio/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ profile, template_id: templateId }),
+      body: JSON.stringify({ profile, template_id: templateId, customization }),
     });
   } catch {
     throw new Error("Could not reach the Portify server. Is the backend running on port 8000?");
@@ -99,11 +102,12 @@ export function downloadUrl(portfolioId: string): string {
 export async function downloadPortfolio(
   profile: Profile,
   templateId: string,
+  customization?: Customization,
 ): Promise<void> {
   const response = await fetch(`${API_BASE}/api/portfolio/download`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profile, template_id: templateId }),
+    body: JSON.stringify({ profile, template_id: templateId, customization }),
   });
   if (!response.ok) throw new Error(await errorMessage(response));
   const blob = await response.blob();

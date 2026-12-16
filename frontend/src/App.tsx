@@ -1,24 +1,52 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Landing from "./components/Landing";
-import PreviewScreen from "./components/PreviewScreen";
+import PortfolioEditor from "./components/PortfolioEditor";
 import ProcessingOverlay, { type Phase } from "./components/ProcessingOverlay";
 import TemplateGallery from "./components/TemplateGallery";
-import { generatePortfolio, uploadResume } from "./services/api";
-import type { Portfolio, Profile } from "./types/profile";
+import { uploadResume } from "./services/api";
+import type { Profile } from "./types/profile";
 
 const DEFAULT_TEMPLATE = "gradient-modern";
+const SESSION_KEY = "portify-session";
 
-type Screen = "landing" | "gallery" | "preview";
+type Screen = "landing" | "gallery" | "editor";
+
+interface Session {
+  profile: Profile;
+  templateId: string;
+  screen: Screen;
+}
+
+function loadSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Session;
+    if (parsed.profile?.name && parsed.screen !== "landing") return parsed;
+  } catch { /* corrupted session -> fresh start */ }
+  return null;
+}
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("landing");
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
-  const [selectedTemplate, setSelectedTemplate] = useState(DEFAULT_TEMPLATE);
+  const [session] = useState<Session | null>(loadSession);
+  const [screen, setScreen] = useState<Screen>(session?.screen ?? "landing");
+  const [profile, setProfile] = useState<Profile | null>(session?.profile ?? null);
+  const [selectedTemplate, setSelectedTemplate] = useState(
+    session?.templateId ?? DEFAULT_TEMPLATE);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [uploadPercent, setUploadPercent] = useState(0);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
+
+  // Persist the working session so a refresh restores the editor with the
+  // extracted profile and saved customization instead of losing the work.
+  useEffect(() => {
+    if (profile && screen !== "landing") {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        profile, templateId: selectedTemplate, screen,
+      } satisfies Session));
+    }
+  }, [profile, selectedTemplate, screen]);
 
   const handleUpload = async (file: File) => {
     setError("");
@@ -40,36 +68,27 @@ export default function App() {
     }
   };
 
-  const handleUseTemplate = async (templateId: string) => {
-    if (!profile) return;
+  const handleUseTemplate = (templateId: string) => {
     setSelectedTemplate(templateId);
-    setPhase("generating");
-    try {
-      const generated = await generatePortfolio(profile, templateId);
-      setPortfolio(generated);
-      setScreen("preview");
-      window.scrollTo({ top: 0 });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setPhase(null);
-    }
+    setScreen("editor");
+    window.scrollTo({ top: 0 });
   };
 
   const startOver = () => {
     setProfile(null);
-    setPortfolio(null);
     setSelectedTemplate(DEFAULT_TEMPLATE);
     setError("");
     setScreen("landing");
+    localStorage.removeItem(SESSION_KEY);
     window.scrollTo({ top: 0 });
   };
 
   return (
     <>
-      {screen === "preview" && portfolio ? (
-        <PreviewScreen
-          portfolio={portfolio}
+      {screen === "editor" && profile ? (
+        <PortfolioEditor
+          profile={profile}
+          templateId={selectedTemplate}
           onStartOver={startOver}
           onChangeTemplate={() => {
             setScreen("gallery");

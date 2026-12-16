@@ -255,9 +255,45 @@ def _period_of(line: str) -> tuple[str, str]:
     return "", line
 
 
+
+def _looks_like_title(line: str) -> bool:
+    """Heuristic: a short heading-like line (project/role title), not a
+    sentence fragment. Used to split entries when PDFs lose blank lines."""
+    text = _clean(BULLET_RE.sub("", line))
+    if not text or len(text) > 60:
+        return False
+    if text[-1] in ".,;":
+        return False
+    words = text.split()
+    if len(words) > 8:
+        return False
+    if not (text[0].isupper() or text[0].isdigit()):
+        return False
+    if "|" in text or " — " in text or " – " in text:
+        return True
+    capitalised = sum(1 for w in words if w[:1].isupper() or w.isupper())
+    # Titles are mostly capitalised words; description sentences are not.
+    return capitalised >= max(1, (len(words) + 1) // 2)
+
+
 def parse_education(lines: list[str]) -> list[EducationItem]:
     items: list[EducationItem] = []
+    split_blocks: list[list[str]] = []
     for block in _blocks(lines):
+        group: list[str] = []
+        for raw in block:
+            if group and len(group) >= 2 and not BULLET_RE.match(raw) \
+                    and re.search(
+                        r"\b(b\.?tech|m\.?tech|bachelor|master|b\.?e\b|"
+                        r"m\.?e\b|b\.?sc|m\.?sc|class\s+(x|xii|10|12)|"
+                        r"higher secondary|secondary school|diploma|ph\.?d)\b",
+                        raw, re.I):
+                split_blocks.append(group)
+                group = []
+            group.append(raw)
+        if group:
+            split_blocks.append(group)
+    for block in split_blocks:
         item = EducationItem()
         for raw in block:
             line = _clean(BULLET_RE.sub("", raw))
@@ -288,7 +324,12 @@ def parse_experience(lines: list[str]) -> list[ExperienceItem]:
         seen_bullet = False
         for raw in block:
             is_bullet = bool(BULLET_RE.match(raw))
-            if not is_bullet and seen_bullet and DATE_RE.search(raw):
+            if not is_bullet and seen_bullet and (
+                    DATE_RE.search(raw)
+                    or (_looks_like_title(raw) and re.search(
+                        r"\b(intern|engineer|developer|analyst|designer|"
+                        r"manager|architect|consultant|trainee|associate)\b",
+                        raw, re.I))):
                 groups.append([])
                 seen_bullet = False
             if is_bullet:
@@ -332,11 +373,28 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
     blocks: list[list[str]] = []
     for block in _blocks(lines):
         group: list[str] = []
+        seen_bullet = False
         for raw in block:
-            if group and "|" in raw and not BULLET_RE.match(raw) \
-                    and len(group) >= 2:
+            is_bullet = bool(BULLET_RE.match(raw))
+            line = _clean(BULLET_RE.sub("", raw))
+            numbered = bool(re.match(r"^\d+[.)]\s+\S", line))
+            # A new project starts when, after we already have content,
+            # a fresh title-like header appears — with or without a
+            # "| Tech" suffix, numbered or not. This is what keeps ALL
+            # projects when the PDF has no blank lines between them.
+            if group and not is_bullet and len(group) >= 2 and (
+                    numbered
+                    or ("|" in raw)
+                    or ((seen_bullet or len(line.split()) <= 4)
+                        and _looks_like_title(raw)
+                        and not line.lower().startswith(
+                            ("tech", "stack", "built with", "tools",
+                             "github", "link", "demo")))):
                 blocks.append(group)
                 group = []
+                seen_bullet = False
+            if is_bullet:
+                seen_bullet = True
             group.append(raw)
         if group:
             blocks.append(group)
@@ -351,9 +409,10 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                 line = _clean(line.replace(url.group(0), ""))
             if not line:
                 continue
-            if not item.name and not BULLET_RE.match(raw):
+            if not item.name:
+                line = re.sub(r"^\d+[.)]\s+", "", line)
                 # "Name | React, FastAPI" or "Name — React, FastAPI"
-                parts = re.split(r"\s*[|—–]\s*", line, maxsplit=1)
+                parts = re.split(r"\s*[|—–·]\s*", line, maxsplit=1)
                 item.name = parts[0].strip()
                 if len(parts) > 1 and parts[1]:
                     item.technologies = _split_skills(parts[1])
@@ -393,7 +452,7 @@ def parse_skills(lines: list[str]) -> list[str]:
         if skill.lower() not in seen:
             seen.add(skill.lower())
             unique.append(skill)
-    return unique[:40]
+    return unique[:80]
 
 
 def parse_list(lines: list[str]) -> list[str]:

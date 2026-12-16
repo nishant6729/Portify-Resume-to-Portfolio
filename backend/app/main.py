@@ -25,6 +25,7 @@ from . import config
 from .generator import build_zip, render_html, render_standalone_html
 from .parser import ResumeError, extract_pdf, parse_resume
 from .schemas import (
+    Customization,
     GenerateRequest,
     PortfolioResponse,
     PreviewResponse,
@@ -37,7 +38,7 @@ from .templates import DEFAULT_TEMPLATE_ID, TEMPLATES, is_valid
 app = FastAPI(
     title="Portify API",
     description="Turn a resume PDF into a portfolio website.",
-    version="2.0.0",
+    version="3.0.0",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -48,17 +49,20 @@ app.add_middleware(
 
 # Generated portfolios are kept in memory and mirrored to disk as JSON so a
 # restart does not lose download links during a demo session.
-_store: dict[str, tuple[Profile, str]] = {}
+_store: dict[str, tuple[Profile, str, Customization | None]] = {}
 
 
-def _persist(portfolio_id: str, profile: Profile, template_id: str) -> None:
+def _persist(portfolio_id: str, profile: Profile, template_id: str,
+             customization: Customization | None = None) -> None:
     config.GENERATED_DIR.mkdir(parents=True, exist_ok=True)
-    payload = {"profile": profile.model_dump(), "template_id": template_id}
+    payload = {"profile": profile.model_dump(), "template_id": template_id,
+               "customization": (customization.model_dump()
+                                 if customization else None)}
     (config.GENERATED_DIR / f"{portfolio_id}.json").write_text(
         json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def _load(portfolio_id: str) -> tuple[Profile, str]:
+def _load(portfolio_id: str) -> tuple[Profile, str, Customization | None]:
     if portfolio_id in _store:
         return _store[portfolio_id]
     if re.fullmatch(r"[a-f0-9]{12}", portfolio_id):
@@ -68,13 +72,17 @@ def _load(portfolio_id: str) -> tuple[Profile, str]:
             if "profile" in data:  # current format
                 profile = Profile.model_validate(data["profile"])
                 template_id = data.get("template_id", DEFAULT_TEMPLATE_ID)
+                customization = (Customization.model_validate(
+                    data["customization"]) if data.get("customization")
+                    else None)
             else:  # legacy: bare profile JSON
                 profile = Profile.model_validate(data)
                 template_id = DEFAULT_TEMPLATE_ID
+                customization = None
             if not is_valid(template_id):
                 template_id = DEFAULT_TEMPLATE_ID
-            _store[portfolio_id] = (profile, template_id)
-            return profile, template_id
+            _store[portfolio_id] = (profile, template_id, customization)
+            return profile, template_id, customization
     raise HTTPException(404, "Portfolio not found. It may have expired — "
                              "please upload your resume again.")
 
@@ -103,7 +111,8 @@ def preview_portfolio(request: GenerateRequest) -> PreviewResponse:
     template_id = _check_template(request.template_id)
     return PreviewResponse(
         template_id=template_id,
-        standalone_html=render_standalone_html(request.profile, template_id),
+        standalone_html=render_standalone_html(
+            request.profile, template_id, request.customization),
     )
 
 
@@ -141,14 +150,15 @@ def generate_portfolio(request: GenerateRequest) -> PortfolioResponse:
     profile = request.profile
     template_id = _check_template(request.template_id)
     portfolio_id = uuid.uuid4().hex[:12]
-    _store[portfolio_id] = (profile, template_id)
-    _persist(portfolio_id, profile, template_id)
+    _store[portfolio_id] = (profile, template_id, request.customization)
+    _persist(portfolio_id, profile, template_id, request.customization)
     return PortfolioResponse(
         id=portfolio_id,
         template_id=template_id,
         profile=profile,
-        html=render_html(profile, template_id),
-        standalone_html=render_standalone_html(profile, template_id),
+        html=render_html(profile, template_id, request.customization),
+        standalone_html=render_standalone_html(
+            profile, template_id, request.customization),
     )
 
 
@@ -163,7 +173,7 @@ def download_portfolio_stateless(request: GenerateRequest) -> Response:
     profile = request.profile
     slug = re.sub(r"[^a-z0-9]+", "-", profile.name.lower()).strip("-") or "portfolio"
     return Response(
-        content=build_zip(profile, template_id),
+        content=build_zip(profile, template_id, request.customization),
         media_type="application/zip",
         headers={
             "Content-Disposition":
@@ -174,22 +184,23 @@ def download_portfolio_stateless(request: GenerateRequest) -> Response:
 
 @app.get("/api/portfolio/{portfolio_id}", response_model=PortfolioResponse)
 def get_portfolio(portfolio_id: str) -> PortfolioResponse:
-    profile, template_id = _load(portfolio_id)
+    profile, template_id, customization = _load(portfolio_id)
     return PortfolioResponse(
         id=portfolio_id,
         template_id=template_id,
         profile=profile,
-        html=render_html(profile, template_id),
-        standalone_html=render_standalone_html(profile, template_id),
+        html=render_html(profile, template_id, customization),
+        standalone_html=render_standalone_html(
+            profile, template_id, customization),
     )
 
 
 @app.get("/api/portfolio/{portfolio_id}/download")
 def download_portfolio(portfolio_id: str) -> Response:
-    profile, template_id = _load(portfolio_id)
+    profile, template_id, customization = _load(portfolio_id)
     slug = re.sub(r"[^a-z0-9]+", "-", profile.name.lower()).strip("-") or "portfolio"
     return Response(
-        content=build_zip(profile, template_id),
+        content=build_zip(profile, template_id, customization),
         media_type="application/zip",
         headers={
             "Content-Disposition":

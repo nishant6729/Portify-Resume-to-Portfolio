@@ -1,19 +1,54 @@
-"""Generate a standalone portfolio website (index.html + styles.css +
-script.js + profile.json) from a structured Profile.
+"""Generate a standalone portfolio website from a structured Profile.
 
-The same HTML is used for the in-app preview, the full-page view and the
-downloadable ZIP, so what the user previews is exactly what they download.
-Empty sections are omitted entirely — nothing is invented.
+The same HTML is used for the editor live preview, the full-page view and
+the downloadable ZIP, so what the user customizes is exactly what they
+download. Empty sections are omitted entirely — nothing is invented.
+
+Presentation = template (layout family + palette + typography) layered
+with the user's Customization (colours, fonts, layout, sections, hero,
+nav, doodles). Resume data stays untouched by both.
 """
 from __future__ import annotations
 
 import html
 import io
 import json
+import re
 import zipfile
 
-from .schemas import Profile
+from .schemas import Customization, Profile
+from .skill_icons import icon_url
 from .templates import Template, get_template
+
+# Curated professional fonts the editor offers: name -> Google Fonts query.
+FONT_CATALOG: dict[str, str] = {
+    "Fraunces": "Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700",
+    "Playfair Display": "Playfair+Display:wght@500;600;700;800",
+    "Cormorant Garamond": "Cormorant+Garamond:wght@500;600;700",
+    "Sora": "Sora:wght@400;500;600;700;800",
+    "Space Grotesk": "Space+Grotesk:wght@400;500;600;700",
+    "Archivo": "Archivo:wght@400;500;600;700;800",
+    "Archivo Black": "Archivo+Black",
+    "Inter": "Inter:wght@300;400;500;600;700;800",
+    "Source Sans 3": "Source+Sans+3:wght@400;600;700",
+    "Source Serif 4": "Source+Serif+4:opsz,wght@8..60,400;8..60,600",
+    "JetBrains Mono": "JetBrains+Mono:wght@400;600;800",
+    "DM Sans": "DM+Sans:wght@400;500;700",
+    "DM Serif Display": "DM+Serif+Display",
+    "Manrope": "Manrope:wght@400;500;600;700;800",
+    "Poppins": "Poppins:wght@400;500;600;700",
+    "Lora": "Lora:wght@400;500;600;700",
+    "Work Sans": "Work+Sans:wght@400;500;600;700",
+    "IBM Plex Sans": "IBM+Plex+Sans:wght@400;500;600;700",
+    "IBM Plex Mono": "IBM+Plex+Mono:wght@400;600",
+    "Libre Baskerville": "Libre+Baskerville:wght@400;700",
+}
+
+_HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+
+
+def _colour(value: str | None) -> str | None:
+    return value if value and _HEX.match(value.strip()) else None
 
 
 def esc(value: str) -> str:
@@ -25,49 +60,133 @@ def _initials(name: str) -> str:
     return "".join(p[0] for p in parts[:2]).upper() or "P"
 
 
-def _nav_links(profile: Profile) -> list[tuple[str, str]]:
-    links = [("About", "#about")] if profile.summary else []
-    if profile.experience:
-        links.append(("Experience", "#experience"))
-    if profile.projects:
-        links.append(("Projects", "#projects"))
-    if profile.skills:
-        links.append(("Skills", "#skills"))
-    if profile.education:
-        links.append(("Education", "#education"))
-    links.append(("Contact", "#contact"))
-    return links
+# --- Hand-drawn doodles (inline SVG, stroke = currentColor -> theme accent)
+_DOODLE_ARROW = (
+    '<svg class="doodle doodle-arrow" viewBox="0 0 90 60" fill="none" '
+    'aria-hidden="true"><path d="M6 8 C 34 30, 58 38, 78 34" '
+    'stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+    '<path d="M66 24 L79 34 L64 42" stroke="currentColor" '
+    'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+)
+_DOODLE_STAR = (
+    '<svg class="doodle doodle-star" viewBox="0 0 40 40" fill="none" '
+    'aria-hidden="true"><path d="M20 3 L23 16 L37 20 L23 24 L20 37 '
+    'L17 24 L3 20 L17 16 Z" stroke="currentColor" stroke-width="2.4" '
+    'stroke-linejoin="round"/></svg>'
+)
+_DOODLE_UNDERLINE = (
+    '<svg class="doodle doodle-underline" viewBox="0 0 220 14" '
+    'preserveAspectRatio="none" fill="none" aria-hidden="true">'
+    '<path d="M3 10 C 60 3, 150 3, 217 8" stroke="currentColor" '
+    'stroke-width="4" stroke-linecap="round"/></svg>'
+)
+_DOODLE_CIRCLE = (
+    '<svg class="doodle doodle-circle" viewBox="0 0 120 60" fill="none" '
+    'aria-hidden="true"><path d="M60 6 C 95 4, 114 14, 112 30 '
+    'C 110 48, 82 56, 52 54 C 24 52, 6 44, 8 29 C 10 13, 38 5, 72 7" '
+    'stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'
+)
+_DOODLE_SCRIBBLE = (
+    '<svg class="doodle doodle-scribble" viewBox="0 0 120 24" fill="none" '
+    'aria-hidden="true"><path d="M3 14 q10-12 20 0 t20 0 t20 0 t20 0 '
+    't20 0" stroke="currentColor" stroke-width="3" '
+    'stroke-linecap="round"/></svg>'
+)
 
 
-def render_html(profile: Profile, template_id: str | None = None) -> str:
+def _skill_chip(skill: str) -> str:
+    url = icon_url(skill)
+    if url:
+        icon = (f'<span class="skill-icon"><img src="{esc(url)}" alt="" '
+                f'loading="lazy" onerror="this.parentNode.remove()" /></span>')
+    else:
+        icon = (f'<span class="skill-icon skill-letter">'
+                f'{esc(skill.strip()[:1].upper())}</span>')
+    return f'<span class="skill">{icon}{esc(skill)}</span>'
+
+
+def _tag(tech: str) -> str:
+    url = icon_url(tech)
+    icon = (f'<img class="tag-icon" src="{esc(url)}" alt="" loading="lazy" '
+            f'onerror="this.remove()" />') if url else ""
+    return f'<span class="tag">{icon}{esc(tech)}</span>'
+
+
+def _heading(cust: Customization, key: str, eyebrow: str, default: str) -> str:
+    title = cust.sections.titles.get(key) or default
+    underline = _DOODLE_UNDERLINE if cust.doodles.enabled else ""
+    return (f'<p class="eyebrow">{esc(eyebrow)}</p>'
+            f'<h2 class="section-title">{esc(title)}{underline}</h2>')
+
+
+
+def render_html(profile: Profile, template_id: str | None = None,
+                customization: Customization | None = None) -> str:
     tpl = get_template(template_id)
+    cust = customization or Customization()
     c = profile.contact
     name = profile.name or "Your Name"
-    nav = "".join(
-        f'<a href="{href}">{label}</a>' for label, href in _nav_links(profile))
+    hidden = set(cust.sections.hidden)
+
+    nav_items = []
+    for key, label, present in [
+        ("about", "About", bool(profile.summary)),
+        ("experience", "Experience", bool(profile.experience)),
+        ("projects", "Projects", bool(profile.projects)),
+        ("skills", "Skills", bool(profile.skills)),
+        ("education", "Education", bool(profile.education)),
+        ("contact", "Contact", True),
+    ]:
+        if present and key not in hidden:
+            title = cust.sections.titles.get(key) or label
+            nav_items.append(f'<a href="#{key}">{esc(title)}</a>')
+    nav = "".join(nav_items)
 
     socials = []
-    if c.linkedin:
-        socials.append(f'<a class="chip" href="{esc(c.linkedin)}" target="_blank" rel="noreferrer">LinkedIn ↗</a>')
-    if c.github:
-        socials.append(f'<a class="chip" href="{esc(c.github)}" target="_blank" rel="noreferrer">GitHub ↗</a>')
-    if c.website:
-        socials.append(f'<a class="chip" href="{esc(c.website)}" target="_blank" rel="noreferrer">Website ↗</a>')
-    if c.email:
-        socials.append(f'<a class="chip" href="mailto:{esc(c.email)}">{esc(c.email)}</a>')
+    if cust.hero.show_socials:
+        if c.linkedin:
+            socials.append(f'<a class="chip" href="{esc(c.linkedin)}" target="_blank" rel="noreferrer">LinkedIn ↗</a>')
+        if c.github:
+            socials.append(f'<a class="chip" href="{esc(c.github)}" target="_blank" rel="noreferrer">GitHub ↗</a>')
+        if c.website:
+            socials.append(f'<a class="chip" href="{esc(c.website)}" target="_blank" rel="noreferrer">Website ↗</a>')
+        if c.email:
+            socials.append(f'<a class="chip" href="mailto:{esc(c.email)}">{esc(c.email)}</a>')
+
+    ctas = ""
+    if cust.hero.show_cta:
+        buttons = []
+        if profile.projects and "projects" not in hidden:
+            buttons.append('<a class="cta cta-primary" href="#projects">View my work</a>')
+        if c.email:
+            buttons.append(f'<a class="cta cta-ghost" href="mailto:{esc(c.email)}">Get in touch</a>')
+        if buttons:
+            ctas = f'<div class="cta-row">{"".join(buttons)}</div>'
 
     meta_bits = [b for b in [c.location, c.phone] if b]
     hero_meta = " &nbsp;·&nbsp; ".join(esc(b) for b in meta_bits)
 
-    sections: list[str] = []
+    doodles = ""
+    if cust.doodles.enabled and cust.doodles.style != "minimal":
+        doodles = _DOODLE_ARROW + _DOODLE_STAR
+        if cust.doodles.style == "playful":
+            doodles += _DOODLE_CIRCLE + _DOODLE_SCRIBBLE
+
+    sections: dict[str, str] = {}
 
     if profile.summary:
-        sections.append(f"""
+        sections["about"] = f"""
     <section id="about" class="section reveal">
-      <p class="eyebrow">01 — About</p>
-      <h2>About me</h2>
-      <p class="lead">{esc(profile.summary)}</p>
-    </section>""")
+      {_heading(cust, "about", "01 — About", "About me")}
+      <div class="about-grid">
+        <p class="lead">{esc(profile.summary)}</p>
+        <aside class="about-side">
+          {f'<p><span>Based in</span>{esc(c.location)}</p>' if c.location else ''}
+          {f'<p><span>Focus</span>{esc(profile.headline)}</p>' if profile.headline else ''}
+          {f'<p><span>Projects</span>{len(profile.projects)} featured below</p>' if profile.projects else ''}
+        </aside>
+      </div>
+    </section>"""
 
     if profile.experience:
         cards = []
@@ -86,18 +205,16 @@ def render_html(profile: Profile, template_id: str | None = None) -> str:
             {f'<ul>{bullets}</ul>' if bullets else ''}
           </div>
         </article>""")
-        sections.append(f"""
+        sections["experience"] = f"""
     <section id="experience" class="section reveal">
-      <p class="eyebrow">02 — Journey</p>
-      <h2>Experience</h2>
+      {_heading(cust, "experience", "02 — Journey", "Experience")}
       <div class="timeline">{''.join(cards)}</div>
-    </section>""")
+    </section>"""
 
     if profile.projects:
         cards = []
         for project in profile.projects:
-            tags = "".join(
-                f'<span class="tag">{esc(t)}</span>' for t in project.technologies)
+            tags = "".join(_tag(t) for t in project.technologies)
             link = (f'<a class="project-link" href="{esc(project.link)}" '
                     f'target="_blank" rel="noreferrer">View project ↗</a>'
                     if project.link else "")
@@ -109,22 +226,19 @@ def render_html(profile: Profile, template_id: str | None = None) -> str:
           {f'<div class="tags">{tags}</div>' if tags else ''}
           {link}
         </article>""")
-        sections.append(f"""
+        sections["projects"] = f"""
     <section id="projects" class="section reveal">
-      <p class="eyebrow">03 — Work</p>
-      <h2>Featured projects</h2>
-      <div class="grid">{''.join(cards)}</div>
-    </section>""")
+      {_heading(cust, "projects", "03 — Work", "Featured projects")}
+      <div class="grid project-grid">{''.join(cards)}</div>
+    </section>"""
 
     if profile.skills:
-        chips = "".join(
-            f'<span class="skill">{esc(s)}</span>' for s in profile.skills)
-        sections.append(f"""
+        chips = "".join(_skill_chip(s) for s in profile.skills)
+        sections["skills"] = f"""
     <section id="skills" class="section reveal">
-      <p class="eyebrow">04 — Toolkit</p>
-      <h2>Skills</h2>
+      {_heading(cust, "skills", "04 — Toolkit", "Skills")}
       <div class="skills">{chips}</div>
-    </section>""")
+    </section>"""
 
     if profile.education:
         cards = []
@@ -139,27 +253,25 @@ def render_html(profile: Profile, template_id: str | None = None) -> str:
           {f'<p class="sub">{esc(edu.institution)}</p>' if edu.institution else ''}
           {f'<ul>{details}</ul>' if details else ''}
         </article>""")
-        sections.append(f"""
+        sections["education"] = f"""
     <section id="education" class="section reveal">
-      <p class="eyebrow">05 — Education</p>
-      <h2>Education</h2>
+      {_heading(cust, "education", "05 — Education", "Education")}
       <div class="stack">{''.join(cards)}</div>
-    </section>""")
+    </section>"""
 
     extras = []
-    if profile.certifications:
+    if profile.certifications and "certifications" not in hidden:
         items = "".join(f"<li>{esc(x)}</li>" for x in profile.certifications)
-        extras.append(f'<div class="card"><h3>Certifications</h3><ul>{items}</ul></div>')
-    if profile.achievements:
+        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("certifications") or "Certifications")}</h3><ul>{items}</ul></div>')
+    if profile.achievements and "achievements" not in hidden:
         items = "".join(f"<li>{esc(x)}</li>" for x in profile.achievements)
-        extras.append(f'<div class="card"><h3>Achievements</h3><ul>{items}</ul></div>')
+        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("achievements") or "Achievements")}</h3><ul>{items}</ul></div>')
     if extras:
-        sections.append(f"""
+        sections["highlights"] = f"""
     <section id="highlights" class="section reveal">
-      <p class="eyebrow">06 — Highlights</p>
-      <h2>Certifications &amp; achievements</h2>
+      {_heading(cust, "highlights", "06 — Highlights", "Certifications & achievements")}
       <div class="grid">{''.join(extras)}</div>
-    </section>""")
+    </section>"""
 
     contact_rows = []
     if c.email:
@@ -182,6 +294,60 @@ def render_html(profile: Profile, template_id: str | None = None) -> str:
         contact_rows.append(
             f'<a class="contact-row" href="{esc(c.github)}" target="_blank" '
             f'rel="noreferrer"><span>GitHub</span><strong>View code ↗</strong></a>')
+    if c.website:
+        contact_rows.append(
+            f'<a class="contact-row" href="{esc(c.website)}" target="_blank" '
+            f'rel="noreferrer"><span>Website</span><strong>Visit ↗</strong></a>')
+    sections["contact"] = f"""
+    <section id="contact" class="section reveal">
+      {_heading(cust, "contact", "Contact", "Let's build something together")}
+      <div class="stack">{''.join(contact_rows) or '<p>Contact details were not present in the resume.</p>'}</div>
+    </section>"""
+
+    ordered_keys = [k for k in cust.sections.order if k in sections]
+    ordered_keys += [k for k in sections if k not in ordered_keys]
+    body_sections = "".join(
+        sections[k] for k in ordered_keys if k not in hidden)
+
+    font_families = [tpl.google_fonts]
+    for chosen in (cust.typography.heading_font, cust.typography.body_font):
+        if chosen in FONT_CATALOG:
+            font_families.append(FONT_CATALOG[chosen])
+    fonts_query = "&family=".join(dict.fromkeys(font_families))
+
+    hero_html = ""
+    if "hero" not in hidden:
+        art = ""
+        if cust.hero.show_monogram:
+            art = f"""
+    <div class="hero-art reveal" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="monogram">{esc(_initials(name))}</div>
+    </div>"""
+        hero_html = f"""
+  <section class="hero">
+    <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+    {doodles}
+    <div class="hero-copy reveal">
+      <p class="eyebrow">Hello, I'm</p>
+      <h1>{esc(name)}</h1>
+      {f'<p class="headline">{esc(profile.headline)}</p>' if profile.headline else ''}
+      {f'<p class="hero-meta">{hero_meta}</p>' if hero_meta else ''}
+      {ctas}
+      <div class="chips">{''.join(socials)}</div>
+    </div>{art}
+  </section>"""
+
+    brand = (f'<span class="brand-mark">{esc(_initials(name))}</span>'
+             + (f'<span class="brand-name">{esc(name)}</span>'
+                if cust.nav.show_name else ""))
+    nav_html = ""
+    if cust.nav.position != "hidden":
+        nav_html = f"""
+<header class="nav">
+  <a class="brand" href="#top">{brand}</a>
+  <nav>{nav}</nav>
+</header>"""
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -191,35 +357,14 @@ def render_html(profile: Profile, template_id: str | None = None) -> str:
 <title>{esc(name)}{f' — {esc(profile.headline)}' if profile.headline else ''}</title>
 <meta name="description" content="{esc(profile.summary[:160])}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family={tpl.google_fonts}&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family={fonts_query}&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="layout-{tpl.layout} tpl-{tpl.id}" data-template="{tpl.id}">
-<header class="nav">
-  <a class="brand" href="#top"><span class="brand-mark">{esc(_initials(name))}</span>{esc(name)}</a>
-  <nav>{nav}</nav>
-</header>
+{nav_html}
 <main id="top">
-  <section class="hero">
-    <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="hero-copy reveal">
-      <p class="eyebrow">Hello, I'm</p>
-      <h1>{esc(name)}</h1>
-      {f'<p class="headline">{esc(profile.headline)}</p>' if profile.headline else ''}
-      {f'<p class="hero-meta">{hero_meta}</p>' if hero_meta else ''}
-      <div class="chips">{''.join(socials)}</div>
-    </div>
-    <div class="hero-art reveal" aria-hidden="true">
-      <div class="orb"></div>
-      <div class="monogram">{esc(_initials(name))}</div>
-    </div>
-  </section>
-  {''.join(sections)}
-  <section id="contact" class="section reveal">
-    <p class="eyebrow">Contact</p>
-    <h2>Let's build something together</h2>
-    <div class="stack">{''.join(contact_rows) or '<p>Contact details were not present in the resume.</p>'}</div>
-  </section>
+  {hero_html}
+  {body_sections}
 </main>
 <footer>
   <p>© <span id="year"></span> {esc(name)} · Portfolio generated with Portify from a resume PDF.</p>
@@ -415,43 +560,223 @@ main{max-width:1180px}.hero{grid-template-columns:1.6fr .4fr}
 
 _EXTRA_BASE = """
 .window-bar{display:none}
+
+/* --- Editor features: skill logos, doodles, CTA, about composition --- */
+.skill{display:inline-flex;align-items:center;gap:.5rem}
+.skill-icon{display:inline-grid;place-items:center;width:22px;height:22px;
+  border-radius:6px;background:rgba(255,255,255,.92);overflow:hidden;flex:none}
+.skill-icon img{width:17px;height:17px;object-fit:contain}
+.skill-letter{font-size:.72rem;font-weight:800;color:var(--accent)}
+.tag{display:inline-flex;align-items:center;gap:.35rem}
+.tag-icon{width:14px;height:14px;object-fit:contain}
+.cta-row{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}
+.cta{display:inline-flex;align-items:center;padding:.8rem 1.5rem;font-weight:700;
+  text-decoration:none;border-radius:999px;transition:transform .2s,opacity .2s}
+.cta:hover{transform:translateY(-2px)}
+.cta-primary{background:var(--button,var(--accent));color:#fff}
+.cta-ghost{border:1.5px solid var(--line);color:var(--ink);background:transparent}
+.about-grid{display:grid;grid-template-columns:1.7fr .8fr;gap:2.5rem;align-items:start}
+.about-side{border-left:2px solid var(--line);padding-left:1.4rem;display:grid;gap:1rem}
+.about-side p{font-weight:600}
+.about-side span{display:block;font-size:.75rem;text-transform:uppercase;
+  letter-spacing:.14em;color:var(--muted);font-weight:700;margin-bottom:.2rem}
+@media(max-width:760px){.about-grid{grid-template-columns:1fr}
+  .about-side{border-left:none;padding-left:0}}
+.section-title{position:relative;display:inline-block}
+.doodle{color:var(--accent);pointer-events:none}
+.doodle-underline{position:absolute;left:0;bottom:-.28em;width:100%;height:.32em}
+.hero{position:relative}
+.doodle-arrow{position:absolute;width:84px;right:6%;top:1.2rem;transform:rotate(8deg)}
+.doodle-star{position:absolute;width:34px;left:2%;top:2.2rem}
+.doodle-circle{position:absolute;width:130px;right:16%;bottom:1rem;opacity:.75}
+.doodle-scribble{position:absolute;width:110px;left:4%;bottom:1.4rem;opacity:.8}
+@media(max-width:760px){.doodle-arrow,.doodle-circle{display:none}}
+.project-grid{align-items:stretch}
+.project-card{height:100%}
 """
 
 
-def styles_css(tpl: Template) -> str:
-    """Full stylesheet for a template: variables + base + layout + theme."""
+
+def _custom_css(cust: Customization) -> str:
+    """User customization as CSS, appended last so it wins over the theme."""
+    t, ty, lay, bg = cust.theme, cust.typography, cust.layout, cust.background
+    rules: list[str] = []
+    variables: dict[str, str] = {}
+    for value, var in [
+        (t.primary, "--accent"), (t.secondary, "--secondary"),
+        (t.accent, "--accent-2"), (t.background, "--bg"),
+        (t.text, "--ink"), (t.heading, "--heading"),
+        (t.card, "--surface"), (t.border, "--line"),
+        (t.button, "--button"),
+    ]:
+        colour = _colour(value)
+        if colour:
+            variables[var] = colour
+    if ty.heading_font in FONT_CATALOG:
+        variables["--font-display"] = f"'{ty.heading_font}'"
+    if ty.body_font in FONT_CATALOG:
+        variables["--font-body"] = f"'{ty.body_font}'"
+    if lay.radius is not None:
+        variables["--radius"] = f"{max(0, min(48, lay.radius))}px"
+    if variables:
+        rules.append(":root{" + "".join(
+            f"{k}:{v};" for k, v in variables.items()) + "}")
+
+    scale = max(0.8, min(1.3, ty.font_scale))
+    rules.append(f"body{{font-size:{scale}rem;line-height:{ty.line_height}}}")
+    rules.append(
+        f"h1,h2,h3{{font-weight:{ty.heading_weight};"
+        f"letter-spacing:{ty.letter_spacing}em}}")
+    if _colour(t.heading):
+        rules.append("h1,h2,h3{color:var(--heading)}")
+    if _colour(t.text):
+        rules.append(".lead,ul,.project-card p{color:var(--ink)}")
+    if _colour(t.card):
+        rules.append(".card,.contact-row{background:var(--surface)}")
+
+    spacing = max(0.8, min(6.0, lay.section_spacing))
+    rules.append(f".section{{padding:{spacing}rem 0}}")
+    rules.append(f"main{{max-width:{max(640, min(1400, lay.container_width))}px}}")
+    cols = max(1, min(4, lay.grid_columns))
+    rules.append(
+        f"@media(min-width:1024px){{.project-grid{{"
+        f"grid-template-columns:repeat({cols},1fr)}}}}"
+        "@media(min-width:641px) and (max-width:1023px){.project-grid{"
+        "grid-template-columns:repeat(2,1fr)}}"
+        "@media(max-width:640px){.project-grid{grid-template-columns:1fr}}")
+    alpha = round(max(0.0, min(1.0, lay.shadow)) * 0.22, 3)
+    if lay.card_style == "flat":
+        rules.append(".card{box-shadow:none}")
+    elif lay.card_style == "outline":
+        rules.append(".card{box-shadow:none;border:2px solid var(--line)}")
+    elif lay.card_style == "glass":
+        rules.append(".card,.contact-row{background:color-mix(in srgb,"
+                     "var(--surface) 55%,transparent);backdrop-filter:blur(14px)}")
+    else:
+        rules.append(f".card{{box-shadow:0 18px 45px rgba(0,0,0,{alpha})}}")
+    button_radius = {"pill": "999px", "rounded": "14px", "square": "4px"}.get(
+        lay.button_style, "999px")
+    rules.append(f".cta,.chip{{border-radius:{button_radius}}}")
+    if lay.alignment == "center":
+        rules.append(".section{text-align:center}.skills,.chips,.cta-row{"
+                     "justify-content:center}.about-grid{text-align:left}")
+
+    if bg.type == "gradient":
+        rules.append("body{background:linear-gradient(150deg,var(--bg),"
+                     "color-mix(in srgb,var(--accent-2) 22%,var(--bg)))}")
+    elif bg.type == "dots":
+        rules.append("body{background-image:radial-gradient("
+                     "color-mix(in srgb,var(--ink) 14%,transparent) 1.4px,"
+                     "transparent 1.4px);background-size:22px 22px}")
+    elif bg.type == "grid":
+        rules.append("body{background-image:linear-gradient("
+                     "color-mix(in srgb,var(--ink) 7%,transparent) 1px,"
+                     "transparent 1px),linear-gradient(90deg,"
+                     "color-mix(in srgb,var(--ink) 7%,transparent) 1px,"
+                     "transparent 1px);background-size:34px 34px}")
+    elif bg.type == "diagonal":
+        rules.append("body{background-image:repeating-linear-gradient(45deg,"
+                     "color-mix(in srgb,var(--ink) 5%,transparent) 0 2px,"
+                     "transparent 2px 16px)}")
+    if not bg.shapes:
+        rules.append(".orb{display:none}")
+    if not bg.hover:
+        rules.append(".project-card:hover,.chip:hover,.cta:hover{transform:none}")
+    if bg.animation == "none":
+        rules.append(".reveal{opacity:1;transform:none;transition:none}"
+                     ".orb{animation:none}")
+    elif bg.animation == "full":
+        rules.append(".reveal{transition:opacity .9s ease,transform .9s ease}"
+                     ".project-card:hover{transform:translateY(-8px) scale(1.01)}")
+
+    hero = cust.hero
+    if hero.layout == "centered":
+        rules.append(".hero{grid-template-columns:1fr;text-align:center;"
+                     "justify-items:center}.hero .chips,.hero .cta-row{"
+                     "justify-content:center}")
+    elif hero.layout == "minimal":
+        rules.append(".hero{grid-template-columns:1fr;padding-top:3rem}"
+                     ".hero-art{display:none}")
+    if hero.alignment == "center" and hero.layout == "split":
+        rules.append(".hero-copy{text-align:center}.hero .chips,.hero .cta-row{"
+                     "justify-content:center}")
+    hscale = max(0.7, min(1.6, hero.heading_scale))
+    rules.append(f".hero h1{{font-size:calc(clamp(2.8rem,7vw,4.8rem) * {hscale})}}")
+
+    nav = cust.nav
+    if nav.position == "sidebar":
+        rules.append(
+            "@media(min-width:900px){.nav{position:fixed;left:0;top:0;bottom:0;"
+            "width:250px;flex-direction:column;align-items:flex-start;"
+            "justify-content:flex-start;gap:2rem;padding:2rem 1.6rem;"
+            "border-right:1px solid var(--line);border-bottom:none}"
+            ".nav nav{flex-direction:column;gap:1rem}"
+            "main,footer{margin-left:250px}}")
+    if not nav.sticky:
+        rules.append(".nav{position:static}")
+    if nav.style == "minimal":
+        rules.append(".nav{border-bottom:none;background:transparent;"
+                     "backdrop-filter:none}")
+    elif nav.style == "pill":
+        rules.append(".nav nav a{border:1.5px solid var(--line);"
+                     "border-radius:999px;padding:.35rem .9rem}")
+    if _colour(nav.background):
+        rules.append(f".nav{{background:{_colour(nav.background)}}}")
+
+    if not cust.doodles.enabled:
+        rules.append(".doodle{display:none}")
+    elif cust.doodles.style == "playful":
+        rules.append(".doodle-arrow{width:110px}.doodle-star{width:46px}")
+    elif cust.doodles.style == "minimal":
+        rules.append(".doodle-arrow,.doodle-star,.doodle-circle,"
+                     ".doodle-scribble{display:none}")
+    return "\n".join(rules)
+
+
+def styles_css(tpl: Template,
+               customization: Customization | None = None) -> str:
+    """Full stylesheet: base + template variables/layout/theme + user CSS."""
+    cust = customization or Customization()
     variables = dict(tpl.variables)
     variables["--font-display"] = f"'{tpl.display_font}'"
     variables["--font-body"] = f"'{tpl.body_font}'"
     root = ":root{" + "".join(f"{k}:{v};" for k, v in variables.items()) + "}\n"
-    # Template variables come after BASE_CSS so they override its defaults.
-    return BASE_CSS + root + _EXTRA_BASE + LAYOUT_CSS.get(tpl.layout, "") + tpl.css
+    return (BASE_CSS + root + _EXTRA_BASE + LAYOUT_CSS.get(tpl.layout, "")
+            + tpl.css + _custom_css(cust))
 
 
-def render_standalone_html(profile: Profile, template_id: str | None = None) -> str:
+def render_standalone_html(profile: Profile, template_id: str | None = None,
+                           customization: Customization | None = None) -> str:
     """Single-file version (CSS/JS inlined) for preview + full-page view."""
     tpl = get_template(template_id)
-    page = render_html(profile, tpl.id)
+    page = render_html(profile, tpl.id, customization)
     page = page.replace(
         '<link rel="stylesheet" href="styles.css" />',
-        f"<style>\n{styles_css(tpl)}\n</style>")
+        f"<style>\n{styles_css(tpl, customization)}\n</style>")
     page = page.replace(
         '<script src="script.js"></script>',
         f"<script>\n{SCRIPT_JS}\n</script>")
     return page
 
 
-def build_zip(profile: Profile, template_id: str | None = None) -> bytes:
+def build_zip(profile: Profile, template_id: str | None = None,
+              customization: Customization | None = None) -> bytes:
     """Package the standalone portfolio site as ZIP bytes."""
     tpl = get_template(template_id)
+    cust = customization or Customization()
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("index.html", render_html(profile, tpl.id))
-        archive.writestr("styles.css", styles_css(tpl))
+        archive.writestr("index.html", render_html(profile, tpl.id, cust))
+        archive.writestr("styles.css", styles_css(tpl, cust))
         archive.writestr("script.js", SCRIPT_JS)
         archive.writestr(
             "profile.json",
             json.dumps(profile.model_dump(), indent=2, ensure_ascii=False))
+        archive.writestr(
+            "customization.json",
+            json.dumps({"template_id": tpl.id,
+                        "customization": cust.model_dump()},
+                       indent=2, ensure_ascii=False))
         archive.writestr(
             "README.txt",
             f"Your Portify portfolio (template: {tpl.name})\n"

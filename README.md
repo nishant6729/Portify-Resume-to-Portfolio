@@ -60,10 +60,55 @@ More screenshots are in [`screenshots/`](screenshots/).
   Developer / Dark), selected state, and a full-screen live preview with
   desktop/tablet/mobile sizes and prev/next template switching — no
   re-upload needed to compare designs.
-- **Preview & export**: desktop/mobile preview toggle, change template
-  after generating, open the portfolio as a full page, or download a ZIP
-  (`index.html`, `styles.css`, `script.js`, `profile.json`) in the
-  selected template that works standalone on any static host.
+- **Portfolio builder editor** — after choosing a template, a full
+  editor opens: left customization sidebar, real-time live preview
+  (the actual final portfolio, re-rendered on every change), and a top
+  bar with desktop/tablet/mobile preview, undo/redo, save, reset,
+  change-template and download. Customization categories:
+  - **Theme & Colors** — 10 preset palettes (Ocean Blue, Midnight
+    Purple, Emerald Green, Sunset Orange, Rose Pink, Monochrome,
+    Classic Black & White, Warm Beige, Cyber Neon, Forest Green) plus
+    individual pickers for primary/secondary/accent/background/text/
+    heading/card/border/button colours. Colours apply to the current
+    template only; its layout identity is preserved.
+  - **Typography** — curated heading/body font lists, font size,
+    heading weight, line height, letter spacing.
+  - **Layout** — section spacing, container width, card style
+    (elevated/flat/outline/glass), border radius, shadow intensity,
+    button style, project grid columns (3/2/1 responsive), alignment.
+  - **Background & Effects** — solid, subtle gradient, dot/grid/
+    diagonal patterns, decorative shapes, hover effects, animation
+    intensity.
+  - **Sections** — show/hide, reorder, rename any section (hero,
+    about, experience, projects, skills, education,
+    certifications/achievements, contact). Empty sections never render.
+  - **Hero** — split/centered/minimal layout, alignment, heading size,
+    monogram, CTA buttons and social links visibility.
+  - **Navigation** — top/sidebar/hidden, style, sticky, name
+    visibility, background colour.
+  - **Doodles** — subtle hand-drawn SVG arrows, stars, underlines,
+    circles and scribbles in the theme accent colour; minimal/subtle/
+    playful styles, or off entirely.
+  Customization is saved per template in `localStorage` (Save button),
+  the working session survives a page refresh, Reset restores template
+  defaults without touching resume data, and undo/redo cover every
+  edit. Switching templates keeps each template's own saved settings.
+- **Technology logos in Skills** — skills are matched to real brand
+  logos (Devicon / Simple Icons CDN: Java, Kotlin, Python, C++,
+  JavaScript, React, Spring Boot, Firebase, PostgreSQL, MySQL, Docker,
+  Git, GitHub, Android, HTML, CSS, Node.js and 100+ more), shown at a
+  consistent size on light and dark themes, with a clean letter-badge
+  fallback for unmapped skills. Project technology tags get logos too.
+- **Every project, always** — the parser splits project entries even
+  when the PDF loses blank lines (title headers with or without
+  "| Tech" suffixes, numbered entries, bullet descriptions), and the
+  portfolio renders the complete projects array in a responsive grid.
+  The same all-entries logic applies to experience, education,
+  certifications, achievements and skills.
+- **Preview & export**: open the portfolio as a full page, or download
+  a ZIP (`index.html`, `styles.css`, `script.js`, `profile.json`,
+  `customization.json`) in the selected template **with all editor
+  customizations applied**, working standalone on any static host.
 - **No database, no auth, no API keys** — runs entirely locally.
 
 ## Technology stack
@@ -86,15 +131,20 @@ More screenshots are in [`screenshots/`](screenshots/).
 │  Processing overlay         │ ◄───── │    └─ parser.py  (PyMuPDF +      │
 │  Template gallery (20 live  │  JSON  │       deterministic rules)       │
 │   thumbnails + full preview)│ ─────► │  GET  /api/templates             │
-│  Portfolio preview (iframe) │ ─────► │  POST /api/portfolio/preview     │
+│  Builder editor (sidebar +  │ ─────► │  POST /api/portfolio/preview     │
+│   live preview iframe)      │        │    └─ customization rendering   │
 │                             │ ─────► │  POST /api/portfolio/generate    │
 │                             │ ◄───── │    └─ generator.py + templates.py│
 │  Download ZIP               │ ◄───── │  GET  /api/portfolio/{id}/download│
 └─────────────────────────────┘        └──────────────────────────────────┘
 ```
 
-The preview, the full-page view and the downloaded ZIP all render the
-**same generated HTML**, so what you preview is exactly what you download.
+The editor preview, the full-page view and the downloaded ZIP all render
+the **same generated HTML** (template + customization), so what you
+customize is exactly what you download. Customization state is a typed
+object (`theme`, `typography`, `layout`, `background`, `sections`,
+`hero`, `nav`, `doodles`) kept separate from both the resume profile and
+the template definition; unset values fall back to template defaults.
 
 ## Folder structure
 
@@ -104,9 +154,10 @@ Portify/
 │   ├── src/
 │   │   ├── components/      Landing, UploadCard, ProcessingOverlay,
 │   │   │                    TemplateGallery, TemplatePreviewModal,
-│   │   │                    PreviewScreen, Logo
+│   │   │                    PortfolioEditor, Logo
 │   │   ├── services/api.ts  Typed API client (XHR upload + progress)
-│   │   ├── types/profile.ts TypeScript profile/portfolio types
+│   │   ├── types/           profile.ts + customization.ts (editor
+│   │   │                    state, palettes, font catalogues)
 │   │   ├── App.tsx          Screen state machine
 │   │   └── main.tsx
 │   ├── index.html
@@ -116,7 +167,9 @@ Portify/
 │   ├── app/
 │   │   ├── main.py          FastAPI routes
 │   │   ├── parser.py        PDF extraction + resume parsing rules
-│   │   ├── generator.py     Portfolio HTML/CSS/JS + ZIP packaging
+│   │   ├── generator.py     Portfolio HTML/CSS/JS + ZIP packaging,
+│   │   │                    customization CSS, doodles, skill logos
+│   │   ├── skill_icons.py   Skill -> technology logo URL mapping
 │   │   ├── templates.py     20-template registry (layout, type, palette)
 │   │   ├── schemas.py       Pydantic profile schema
 │   │   └── config.py        Environment-driven configuration
@@ -355,14 +408,19 @@ cd ..
 backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
 ```
 
-18 tests cover: end-to-end parsing of the sample resume, missing-section
+26 tests cover: end-to-end parsing of the sample resume, missing-section
 resumes staying empty (nothing invented), non-PDF/empty/scanned/
 password-protected rejection, the full upload → generate → download API
 flow (including ZIP contents), wrong-extension and corrupted uploads,
 unknown-portfolio `404`, and the template engine — 20 unique templates,
 every template rendering the same data while hiding missing sections,
 no two templates producing identical output, preview/generate/download
-honouring the selected template, and unknown-template `400`.
+honouring the selected template, unknown-template `400`, and the
+builder editor — all 8 projects rendering, skill-logo mapping with
+letter fallback, customization (colours, fonts, card style, hidden/
+reordered/renamed sections, hero/nav/doodle settings) applying to the
+preview **and** the downloaded ZIP, doodle styles, and multi-project /
+multi-role parsing without blank lines.
 
 The frontend is type-checked and production-built with:
 
@@ -390,6 +448,22 @@ cd frontend && npm run build
   (`413`) verified against the live API.
 - Responsive landing page checked at 390 px width; screenshots in
   `screenshots/` are from these live runs.
+
+### Verified manually (17 Dec 2026, builder editor)
+
+- Playwright end-to-end against the real UI with a synthetic
+  5-project / 17-skill resume: upload → gallery → editor showed
+  **5 project cards and 17 skills with 17 technology logos**.
+- Ocean Blue palette recoloured the live preview instantly; hiding the
+  Projects section removed it live; undo/redo restored and re-hid it;
+  reordering moved Projects above Experience; doodles toggled off/on;
+  mobile preview width checked.
+- Save + page refresh restored the editor with the same customization;
+  Download produced a ZIP containing the customized colours, all
+  5 projects and the skill logos; Reset restored template defaults.
+- Screenshots `14-editor-live-preview.png`,
+  `15-editor-mobile-preview.png` and `16-editor-after-refresh.png`
+  are from this run.
 
 ## Sample resume
 

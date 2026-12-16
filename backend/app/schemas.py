@@ -51,6 +51,7 @@ class Profile(BaseModel):
 class GenerateRequest(BaseModel):
     profile: Profile
     template_id: str = "gradient-modern"
+    customization: Customization | None = None
 
 
 class UploadResponse(BaseModel):
@@ -79,3 +80,92 @@ class PortfolioResponse(BaseModel):
     profile: Profile
     html: str  # index.html as shipped in the ZIP (links styles.css/script.js)
     standalone_html: str  # same page with CSS/JS inlined, for preview
+
+
+# ---------------------------------------------------------------------------
+# Portfolio customization (editor state). Every field is optional: unset
+# values fall back to the selected template's defaults, so changing one
+# setting never disturbs the template's layout identity.
+# ---------------------------------------------------------------------------
+
+class ThemeCustomization(BaseModel):
+    primary: str | None = None
+    secondary: str | None = None
+    accent: str | None = None
+    background: str | None = None
+    text: str | None = None
+    heading: str | None = None
+    card: str | None = None
+    border: str | None = None
+    button: str | None = None
+
+
+class TypographyCustomization(BaseModel):
+    heading_font: str | None = None
+    body_font: str | None = None
+    font_scale: float = 1.0
+    heading_weight: int = 600
+    line_height: float = 1.65
+    letter_spacing: float = 0.0  # em
+
+
+class LayoutCustomization(BaseModel):
+    section_spacing: float = 2.8  # rem
+    container_width: int = 1080
+    card_style: str = "elevated"  # elevated | flat | outline | glass
+    radius: int | None = None  # px
+    shadow: float = 0.5  # 0..1 intensity
+    button_style: str = "pill"  # pill | rounded | square
+    grid_columns: int = 3
+    alignment: str = "left"  # left | center
+
+
+class BackgroundCustomization(BaseModel):
+    type: str = "solid"  # solid | gradient | dots | grid | diagonal
+    shapes: bool = True
+    hover: bool = True
+    animation: str = "subtle"  # none | subtle | full
+
+
+class SectionCustomization(BaseModel):
+    hidden: list[str] = Field(default_factory=list)
+    order: list[str] = Field(default_factory=lambda: [
+        "about", "experience", "projects", "skills",
+        "education", "highlights", "contact",
+    ])
+    titles: dict[str, str] = Field(default_factory=dict)
+
+
+class HeroCustomization(BaseModel):
+    layout: str = "split"  # split | centered | minimal
+    alignment: str = "left"  # left | center
+    show_monogram: bool = True
+    heading_scale: float = 1.0
+    show_cta: bool = True
+    show_socials: bool = True
+
+
+class NavCustomization(BaseModel):
+    position: str = "top"  # top | sidebar | hidden
+    style: str = "default"  # default | minimal | pill
+    sticky: bool = True
+    show_name: bool = True
+    background: str | None = None
+
+
+class DoodleCustomization(BaseModel):
+    enabled: bool = True
+    style: str = "subtle"  # subtle | playful | minimal
+
+
+class Customization(BaseModel):
+    theme: ThemeCustomization = Field(default_factory=ThemeCustomization)
+    typography: TypographyCustomization = Field(
+        default_factory=TypographyCustomization)
+    layout: LayoutCustomization = Field(default_factory=LayoutCustomization)
+    background: BackgroundCustomization = Field(
+        default_factory=BackgroundCustomization)
+    sections: SectionCustomization = Field(default_factory=SectionCustomization)
+    hero: HeroCustomization = Field(default_factory=HeroCustomization)
+    nav: NavCustomization = Field(default_factory=NavCustomization)
+    doodles: DoodleCustomization = Field(default_factory=DoodleCustomization)
