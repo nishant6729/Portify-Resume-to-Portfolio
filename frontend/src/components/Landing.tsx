@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import Logo from "./Logo";
 import UploadCard from "./UploadCard";
+import { DoodleArrow, DoodleSparkles, DoodleStar, Squiggle } from "./Doodles";
 
 interface Props {
   onSubmit: (file: File) => void;
@@ -46,9 +47,14 @@ export default function Landing({ onSubmit, serverError }: Props) {
             <p className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-3.5 py-1.5 text-sm font-semibold text-muted">
               <Sparkles size={15} className="text-violet" /> Resume → Portfolio, automatically
             </p>
-            <h1 className="font-display font-semibold text-5xl sm:text-6xl xl:text-7xl leading-[1.02] mt-6">
+            <h1 className="relative font-display font-semibold text-5xl sm:text-6xl xl:text-7xl leading-[1.02] mt-6">
               Your resume deserves more than a{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-coral">PDF.</span>
+              <span className="relative inline-block text-transparent bg-clip-text bg-gradient-to-r from-violet to-coral">
+                PDF.
+                <Squiggle className="absolute -bottom-2 left-0 w-full text-coral" />
+              </span>
+              <DoodleStar className="absolute -top-4 right-2 w-9 text-amber-400 rotate-12 hidden sm:block" />
+              <DoodleSparkles className="absolute top-16 -left-8 w-12 text-violet/50 hidden xl:block" />
             </h1>
             <p className="text-muted text-lg mt-6 max-w-xl leading-relaxed">
               Upload your resume and Portify reads it, organises your experience,
@@ -56,6 +62,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
               your story — in seconds, with zero manual typing.
             </p>
 
+            <DoodleArrow className="w-16 text-coral mt-6 ml-24 hidden lg:block rotate-6" />
             {/* Transformation visual */}
             <div className="mt-9 flex items-center gap-3 sm:gap-4 max-w-xl">
               <div className="flex-1 min-w-0 bg-white border border-line rounded-2xl shadow-card p-4 rotate-[-2deg]">

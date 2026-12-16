@@ -190,7 +190,10 @@ def _page_text(page, page_number: int) -> tuple[str, list[LinkAnnotation]]:
         for line in block["lines"]:
             text = "".join(span["text"] for span in line["spans"]).strip()
             if text:
-                lines.append({"text": text, "bbox": line["bbox"]})
+                size = max((span["size"] for span in line["spans"]),
+                           default=0)
+                lines.append({"text": text, "bbox": line["bbox"],
+                              "size": size})
     if not lines:
         return page.get_text("text"), []
 
@@ -213,21 +216,84 @@ def _page_text(page, page_number: int) -> tuple[str, list[LinkAnnotation]]:
         if best is not None and uri not in best["text"]:
             best["text"] = f'{best["text"]} {uri}'
 
-    mid = page.rect.width / 2
-    left = [l for l in lines if l["bbox"][2] <= mid + 20]
-    right = [l for l in lines if l["bbox"][0] >= mid - 20]
-    spanning = [l for l in lines if l not in left and l not in right]
-    if len(left) >= 3 and len(right) >= 3 and len(spanning) <= 3:
-        def column_text(column):
-            ordered = sorted(column, key=lambda l: (round(l["bbox"][1] / 10),
-                                                    l["bbox"][0]))
-            return "\n".join(l["text"] for l in ordered)
-        parts = [column_text(spanning), column_text(left),
-                 column_text(right)]
-        return "\n".join(p for p in parts if p), annotations
-    ordered = sorted(lines, key=lambda l: (round(l["bbox"][1] / 10),
-                                           l["bbox"][0]))
+    ordered = _reading_order(lines, page.rect.width)
     return "\n".join(l["text"] for l in ordered), annotations
+
+
+def _merge_rows(lines: list[dict]) -> list[dict]:
+    """Merge fragments on the same visual row (e.g. a project title on
+    the left and its date right-aligned) into one line, left to right."""
+    merged: list[dict] = []
+    for line in sorted(lines, key=lambda l: (l["bbox"][1], l["bbox"][0])):
+        if merged:
+            prev = merged[-1]
+            overlap = min(prev["bbox"][3], line["bbox"][3]) - \
+                max(prev["bbox"][1], line["bbox"][1])
+            height = max(prev["bbox"][3] - prev["bbox"][1], 1)
+            if overlap > height * 0.5 and line["bbox"][0] > prev["bbox"][2] - 4:
+                prev["text"] = f'{prev["text"]}  {line["text"]}'
+                prev["bbox"] = (prev["bbox"][0], min(prev["bbox"][1], line["bbox"][1]),
+                                max(prev["bbox"][2], line["bbox"][2]),
+                                max(prev["bbox"][3], line["bbox"][3]))
+                continue
+        merged.append(dict(line))
+    return merged
+
+
+def _reading_order(lines: list[dict], page_width: float) -> list[dict]:
+    """Detect a column gutter: a vertical band almost no line crosses.
+    Handles equal two-column resumes and narrow-sidebar layouts alike.
+    Falls back to plain top-to-bottom order for single-column pages."""
+    best = None
+    for fraction in [i / 20 for i in range(4, 17)]:  # 20%..80%
+        split = page_width * fraction
+        crossing = [l for l in lines
+                    if l["bbox"][0] < split - 6 and l["bbox"][2] > split + 6]
+        left = [l for l in lines if l["bbox"][2] <= split + 6]
+        right = [l for l in lines if l["bbox"][0] >= split - 6]
+        if len(left) >= 3 and len(right) >= 3 and len(crossing) <= 3:
+            score = (len(crossing), abs(len(left) - len(right)))
+            if best is None or score < best[0]:
+                best = (score, left, right, crossing)
+    if best is not None:
+        _, left, right, crossing = best
+        # A large-font name/title at the top belongs first, whichever
+        # column it sits in (sidebar layouts put it in the main column).
+        top = min((l["bbox"][1] for l in lines), default=0)
+        big = [l for l in lines
+               if l.get("size", 0) >= 15 and l["bbox"][1] < top + 90]
+        if big:
+            left = [l for l in left if l not in big]
+            right = [l for l in right if l not in big]
+            crossing = big + [l for l in crossing if l not in big]
+        # Full-width header lines (name/title) come first, then columns.
+        header = [l for l in crossing
+                  if l["bbox"][1] < min((x["bbox"][1] for x in left + right),
+                                        default=0) + 60]
+        rest = [l for l in crossing if l not in header]
+        # Sidebar layouts: name/headline sit at the top of the main
+        # column while the sidebar starts with a heading (CONTACT...).
+        # Lift the main column's pre-heading lines to the front.
+        def top_lines(column):
+            ordered = sorted(column, key=lambda l: l["bbox"][1])
+            lifted = []
+            for line in ordered[:4]:
+                text = line["text"].strip()
+                if _heading_key(text) or (
+                        text.isupper() and len(text.split()) <= 3
+                        and len(text) >= 3):
+                    break
+                lifted.append(line)
+            return lifted
+        left_top, right_top = top_lines(left), top_lines(right)
+        if right_top and not left_top:
+            right = [l for l in right if l not in right_top]
+            return (_merge_rows(header) + _merge_rows(right_top)
+                    + _merge_rows(left) + _merge_rows(right)
+                    + _merge_rows(rest))
+        return (_merge_rows(header) + _merge_rows(left)
+                + _merge_rows(right) + _merge_rows(rest))
+    return _merge_rows(lines)
 
 
 def _clean(line: str) -> str:
@@ -235,6 +301,7 @@ def _clean(line: str) -> str:
 
 
 def _heading_key(line: str) -> str | None:
+    line = URL_RE.sub("", line).strip()
     key = re.sub(r"[^a-z& ]", "", line.lower()).strip()
     key = re.sub(r"\s+", " ", key)
     if len(key) > 40:
@@ -417,16 +484,28 @@ def _period_of(line: str) -> tuple[str, str]:
 
 
 
-def _looks_like_title(line: str) -> bool:
+def _looks_like_tech_stack(line: str) -> bool:
+    """A comma list of short capitalised tokens: 'Java, Spring Boot, Kafka'."""
+    text = line.strip()
+    if text.count(",") < 2 or text.endswith("."):
+        return False
+    tokens = [t.strip() for t in text.split(",") if t.strip()]
+    if len(tokens) < 3 or any(len(t.split()) > 3 for t in tokens):
+        return False
+    capitalised = sum(1 for t in tokens if t[0].isupper() or t[0].isdigit())
+    return capitalised >= len(tokens) * 0.6
+
+
+def _looks_like_title(line: str, max_words: int = 8) -> bool:
     """Heuristic: a short heading-like line (project/role title), not a
     sentence fragment. Used to split entries when PDFs lose blank lines."""
     text = _clean(BULLET_RE.sub("", line))
-    if not text or len(text) > 60:
+    if not text or len(text) > 90:
         return False
     if text[-1] in ".,;":
         return False
     words = text.split()
-    if len(words) > 8:
+    if len(words) > max_words:
         return False
     if len(words) == 1 and ("-" in text or "_" in text) \
             and not text.endswith("."):
@@ -544,17 +623,24 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
     for block in _blocks(lines):
         group: list[str] = []
         seen_bullet = False
-        for raw in block:
+        for index, raw in enumerate(block):
             is_bullet = bool(BULLET_RE.match(raw))
             line = _clean(BULLET_RE.sub("", raw))
             numbered = bool(re.match(r"^\d+[.)]\s+\S", line))
-            # A new project starts when, after we already have content,
-            # a fresh title-like header appears — with or without a
-            # "| Tech" suffix, numbered or not. This is what keeps ALL
-            # projects when the PDF has no blank lines between them.
+            next_line = _clean(block[index + 1]) if index + 1 < len(block) else ""
+            # Title-like line followed by a tech-stack line = new
+            # project, even with paragraph descriptions (no bullets)
+            # and long titles.
+            title_before_tech = (
+                bool(group) and not is_bullet
+                and _looks_like_title(raw, max_words=9)
+                and (_looks_like_tech_stack(next_line)
+                     or bool(re.match(r"(?i)(tech|stack|built with|tools|"
+                                      r"technologies)\s*[:\-]", next_line))))
             if group and not is_bullet and len(group) >= 2 and (
-                    numbered
-                    or ("|" in raw)
+                    title_before_tech
+                    or numbered
+                    or ("|" in raw and _looks_like_title(raw.split("|")[0], max_words=9))
                     or ((seen_bullet or len(line.split()) <= 4)
                         and _looks_like_title(raw)
                         and not URL_RE.search(line)
@@ -612,6 +698,9 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                           r"tech stack)\b", line, re.I):
                 item.technologies = _split_skills(
                     re.sub(r"^[^:]+:\s*", "", line))
+            elif _looks_like_tech_stack(line) and not item.technologies \
+                    and not description and not item.bullets:
+                item.technologies = _split_skills(line)
             elif is_bullet:
                 item.bullets.append(line)
             elif item.bullets and line[:1].islower():

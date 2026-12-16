@@ -178,13 +178,17 @@ class BackgroundCustomization(BaseModel):
     animation: str = "subtle"  # none | subtle | full
 
 
+DEFAULT_SECTION_ORDER = [
+    "about", "experience", "projects", "skills",
+    "education", "highlights", "certifications", "publications", "awards",
+    "volunteer", "leadership", "languages", "interests", "contact",
+]
+
+
 class SectionCustomization(BaseModel):
     hidden: list[str] = Field(default_factory=list)
-    order: list[str] = Field(default_factory=lambda: [
-        "about", "experience", "projects", "skills",
-        "education", "highlights", "certifications", "publications", "awards",
-        "volunteer", "leadership", "languages", "interests", "contact",
-    ])
+    order: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_SECTION_ORDER))
     titles: dict[str, str] = Field(default_factory=dict)
 
 

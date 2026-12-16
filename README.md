@@ -152,6 +152,19 @@ More screenshots are in [`screenshots/`](screenshots/).
     credential ID and a functional **View Certificate** button;
     project cards show GitHub / Live demo buttons opening the actual
     mapped URLs.
+  - Column detection finds the actual gutter (equal two-column and
+    narrow-sidebar layouts alike), merges same-row fragments (title +
+    right-aligned date), and lifts the name/headline from the main
+    column top in sidebar resumes.
+  - Project boundaries use lookahead: a title-like line followed by a
+    tech-stack line starts a new project even when descriptions are
+    paragraphs without bullets and titles are long — the format that
+    previously merged three projects into one.
+  - Project titles themselves are clickable when a repository/live
+    link exists, alongside the GitHub / Live demo buttons.
+  - Hand-drawn doodles (squiggle underlines, stars, arrows, circled
+    counts) decorate the app UI — landing, extraction review and
+    template gallery — as well as generated portfolios.
   - Two-column PDFs are read column-by-column; hyphenated line breaks
     are re-joined; wrapped bullet continuations merge back; duplicate
     entries are de-duplicated; no array is truncated or merged.
@@ -458,7 +471,7 @@ cd ..
 backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
 ```
 
-40 tests cover: end-to-end parsing of the sample resume, missing-section
+42 tests cover: end-to-end parsing of the sample resume, missing-section
 resumes staying empty (nothing invented), non-PDF/empty/scanned/
 password-protected rejection, the full upload → generate → download API
 flow (including ZIP contents), wrong-extension and corrupted uploads,
@@ -483,7 +496,14 @@ generated PDFs with clickable project titles and certificate names
 (URLs absent from visible text) verifying repository/certificate
 mapping, profile-vs-repo separation, plain-text + embedded mixing,
 unassigned-link retention, URL classification, and the mapped links
-rendering as buttons in the portfolio and downloaded ZIP.
+rendering as buttons in the portfolio and downloaded ZIP, plus
+realistic-format regressions: paragraph-description projects with
+long titles and tech lines (3 projects stay 3) and a narrow-sidebar
+layout (name, skills, projects, certifications all separated).
+Verified end-to-end in the UI with such a resume: review screen
+shows 3 projects with all repository links mapped, portfolio shows
+3 project cards with working GitHub links and 2 View Certificate
+buttons (`19-landing-doodles.png`, `20-editor-realistic-resume.png`).
 
 The frontend is type-checked and production-built with:
 

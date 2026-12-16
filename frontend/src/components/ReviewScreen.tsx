@@ -1,5 +1,6 @@
 import { ArrowRight, Award, Briefcase, FolderGit2, GraduationCap, Link2, Sparkles, User, X } from "lucide-react";
 import Logo from "./Logo";
+import { DoodleCircle, DoodleStar, Squiggle } from "./Doodles";
 import type { Profile } from "../types/profile";
 
 interface Props {
@@ -61,8 +62,13 @@ export default function ReviewScreen({ profile, onChange, onContinue, onStartOve
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-28">
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">
-          Check what we extracted
+        <h1 className="relative inline-block text-3xl font-extrabold tracking-tight text-stone-900">
+          Check what we{" "}
+          <span className="relative inline-block">
+            extracted
+            <Squiggle className="absolute -bottom-1.5 left-0 w-full text-violet-400" />
+          </span>
+          <DoodleStar className="absolute -top-3 -right-10 w-7 text-amber-400 rotate-12" />
         </h1>
         <p className="mt-2 max-w-2xl text-stone-600">
           Portify read your resume automatically — including clickable
@@ -244,7 +250,11 @@ export default function ReviewScreen({ profile, onChange, onContinue, onStartOve
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
           <p className="flex items-center gap-2 text-sm text-stone-600">
             <Sparkles size={16} className="text-violet-600" />
-            {profile.projects.length} projects · {profile.certifications.length} certifications ·{" "}
+            <span className="relative inline-block px-1">
+              {profile.projects.length} projects
+              <DoodleCircle className="absolute -inset-x-1 -inset-y-2 w-[calc(100%+8px)] h-[calc(100%+16px)] text-coral/70" />
+            </span>{" "}
+            · {profile.certifications.length} certifications ·{" "}
             {profile.links?.filter((l) => l.associated).length ?? 0} links mapped
           </p>
           <button type="button" onClick={onContinue}

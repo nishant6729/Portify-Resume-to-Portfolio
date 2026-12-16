@@ -234,10 +234,15 @@ def render_html(profile: Profile, template_id: str | None = None,
                 buttons.append(
                     f'<a class="project-link" href="{esc(project.link)}" '
                     f'target="_blank" rel="noreferrer">View project ↗</a>')
+            title_url = project.github_url or project.live_url or project.link
+            title_html = (
+                f'<a class="project-title-link" href="{esc(title_url)}" '
+                f'target="_blank" rel="noreferrer">{esc(project.name)} ↗</a>'
+                if title_url else esc(project.name))
             cards.append(f"""
         <article class="card project-card">
           <div class="project-mark">{esc(_initials(project.name))}</div>
-          <div class="card-head"><h3>{esc(project.name)}</h3>
+          <div class="card-head"><h3>{title_html}</h3>
           {f'<span class="period">{esc(project.period)}</span>' if project.period else ''}</div>
           {f'<p>{esc(project.description)}</p>' if project.description else ''}
           {f'<ul>{bullets}</ul>' if bullets else ''}
@@ -371,8 +376,23 @@ def render_html(profile: Profile, template_id: str | None = None,
       <div class="stack">{''.join(contact_rows) or '<p>Contact details were not present in the resume.</p>'}</div>
     </section>"""
 
+    from .schemas import DEFAULT_SECTION_ORDER
     ordered_keys = [k for k in cust.sections.order if k in sections]
-    ordered_keys += [k for k in sections if k not in ordered_keys]
+    for key in sections:
+        if key in ordered_keys:
+            continue
+        default_index = (DEFAULT_SECTION_ORDER.index(key)
+                         if key in DEFAULT_SECTION_ORDER
+                         else len(DEFAULT_SECTION_ORDER))
+        insert_at = len(ordered_keys)
+        for position, existing in enumerate(ordered_keys):
+            existing_index = (DEFAULT_SECTION_ORDER.index(existing)
+                              if existing in DEFAULT_SECTION_ORDER
+                              else len(DEFAULT_SECTION_ORDER))
+            if existing_index > default_index:
+                insert_at = position
+                break
+        ordered_keys.insert(insert_at, key)
     body_sections = "".join(
         sections[k] for k in ordered_keys if k not in hidden)
 
@@ -503,6 +523,8 @@ li{margin:.3rem 0}
   background:var(--surface);border:4px solid var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}
 .stack{display:grid;gap:1rem}
+.project-title-link{color:inherit;text-decoration:none}
+.project-title-link:hover{color:var(--accent);text-decoration:underline}
 .project-card{display:flex;flex-direction:column;gap:.55rem;transition:transform .25s}
 .project-card:hover{transform:translateY(-5px)}
 .project-card p{color:#3d3750}

@@ -133,3 +133,62 @@ def test_classify_url_categories():
     assert classify_url("https://www.credly.com/badges/x") == "certificate"
     assert classify_url("https://myapp.vercel.app") == "live_demo"
     assert classify_url("https://behance.net/user") == "professional"
+
+
+def test_paragraph_description_projects_split():
+    """No bullets, long titles, tech line under title, no blank lines:
+    three projects must stay three (real-world fresher format)."""
+    doc = fitz.open()
+    page = doc.new_page()
+    y = 48
+    for line in [
+        "Candidate", "Developer", "cand@example.com", "", "PROJECTS",
+        "CraveRoute Food Delivery Microservices Platform",
+        "Java 21, Spring Boot, Kafka, Redis, React",
+        "Built a food delivery platform with order tracking and",
+        "AI powered recommendations for users.",
+        "SkillSwap Peer Learning Exchange Application",
+        "Kotlin, Jetpack Compose, Firebase, Spring Boot",
+        "Android app where students exchange skills through sessions.",
+        "Microservices Based Job Hiring Portal System",
+        "Spring Boot, Docker, Kubernetes, PostgreSQL",
+        "Eight microservices with JWT based role access control.",
+    ]:
+        page.insert_text((48, y), line, fontsize=11)
+        y += 17
+    profile = parse_resume(extract_pdf(doc.tobytes()))
+    assert len(profile.projects) == 3
+    assert profile.projects[0].technologies[1] == "Spring Boot"
+    assert "order tracking" in profile.projects[0].description
+    assert "Kafka" not in profile.projects[1].description
+
+
+def test_sidebar_layout_reading_order():
+    """Narrow sidebar + wide main column must not interleave."""
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    left = ["CONTACT", "cand@example.com", "Kota, India", "", "SKILLS",
+            "Java", "Kotlin", "Spring Boot", "Docker", "", "EDUCATION",
+            "B.Tech ECE", "IIIT Kota", "2023 - 2027"]
+    right = ["Candidate Name", "Full-Stack Developer", "", "PROJECTS",
+             "CraveRoute | Spring Boot, Kafka",
+             "Food delivery platform with live tracking.",
+             "SkillSwap | Kotlin, Firebase",
+             "Peer learning Android application.",
+             "Job Portal | Spring Boot, Docker",
+             "Microservices hiring platform.", "", "CERTIFICATIONS",
+             "Meta Android Certificate", "AWS Cloud Practitioner"]
+    y = 48
+    for line in left:
+        page.insert_text((36, y), line, fontsize=10)
+        y += 16
+    y = 48
+    for line in right:
+        page.insert_text((215, y), line, fontsize=10.5)
+        y += 16
+    profile = parse_resume(extract_pdf(doc.tobytes()))
+    assert profile.name == "Candidate Name"
+    assert [p.name for p in profile.projects] == [
+        "CraveRoute", "SkillSwap", "Job Portal"]
+    assert profile.skills == ["Java", "Kotlin", "Spring Boot", "Docker"]
+    assert len(profile.certifications) == 2

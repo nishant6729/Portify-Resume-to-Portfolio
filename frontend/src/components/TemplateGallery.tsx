@@ -6,6 +6,7 @@ import {
 import type { Profile, TemplateMeta } from "../types/profile";
 import { fetchTemplates, previewTemplate } from "../services/api";
 import Logo from "./Logo";
+import { DoodleSparkles, Squiggle } from "./Doodles";
 import TemplatePreviewModal from "./TemplatePreviewModal";
 
 const CATEGORIES = ["All", "Minimal", "Professional", "Creative", "Developer", "Dark"];
@@ -104,8 +105,13 @@ export default function TemplateGallery({
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10 pb-32">
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold">
-            Choose Your Portfolio Style
+          <h1 className="relative inline-block font-display text-4xl sm:text-5xl font-semibold">
+            Choose Your Portfolio{" "}
+            <span className="relative inline-block">
+              Style
+              <Squiggle className="absolute -bottom-1.5 left-0 w-full text-coral" />
+            </span>
+            <DoodleSparkles className="absolute -top-4 -right-14 w-12 text-violet/60 hidden sm:block" />
           </h1>
           <p className="text-muted text-lg mt-3 max-w-2xl">
             Explore different designs and find the one that best represents your
