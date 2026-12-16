@@ -7,7 +7,7 @@ import {
 import Logo from "./Logo";
 import { downloadPortfolio, fetchTemplates, previewTemplate } from "../services/api";
 import {
-  BODY_FONTS, HEADING_FONTS, PALETTES, SECTION_LABELS,
+  BODY_FONTS, HEADING_FONTS, PALETTES, AVATAR_STYLES, SECTION_LABELS,
   defaultCustomization, type Customization,
 } from "../types/customization";
 import type { Profile, TemplateMeta } from "../types/profile";
@@ -496,8 +496,34 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
             <SliderRow label="Heading size" value={cust.hero.heading_scale}
               min={0.75} max={1.45} step={0.05} format={(v) => `${Math.round(v * 100)}%`}
               onChange={(v) => patch("heroscale", "hero", { heading_scale: v })} />
-            <ToggleRow label="Profile monogram" value={cust.hero.show_monogram}
+            <ToggleRow label="Profile avatar" value={cust.hero.show_monogram}
               onChange={(v) => patch("monogram", "hero", { show_monogram: v })} />
+            {cust.hero.show_monogram && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Avatar style
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {AVATAR_STYLES.map((style) => (
+                    <button key={style.id} type="button" title={style.name}
+                      onClick={() => patch("avatar", "hero", { avatar_style: style.id })}
+                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 transition ${
+                        (cust.hero.avatar_style ?? "gradient") === style.id
+                          ? "border-violet-500 bg-violet-50 ring-2 ring-violet-200"
+                          : "border-stone-200 hover:border-violet-300"}`}>
+                      <span className="grid h-10 w-10 place-items-center text-sm font-extrabold"
+                        style={{ background: style.background, color: style.color,
+                                 borderRadius: style.radius,
+                                 border: style.id === "ring" || style.id === "minimal"
+                                   ? "2px solid #7c3aed" : undefined }}>
+                        {(profile.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                      </span>
+                      <span className="text-[10px] font-semibold text-stone-600">{style.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <ToggleRow label="CTA buttons" value={cust.hero.show_cta}
               onChange={(v) => patch("cta", "hero", { show_cta: v })} />
             <ToggleRow label="Social links" value={cust.hero.show_socials}

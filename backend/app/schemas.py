@@ -27,6 +27,7 @@ class ExperienceItem(BaseModel):
     period: str = ""
     location: str = ""
     employment_type: str = ""
+    certificate_url: str = ""
     description: list[str] = Field(default_factory=list)
 
 
@@ -48,6 +49,11 @@ class CertificationItem(BaseModel):
     date: str = ""
     credential_id: str = ""
     url: str = ""
+
+
+class AchievementItem(BaseModel):
+    name: str = ""
+    url: str = ""  # certificate / proof link, when present
 
 
 class SkillGroup(BaseModel):
@@ -86,9 +92,17 @@ class Profile(BaseModel):
     skill_groups: list[SkillGroup] = Field(default_factory=list)
     projects: list[ProjectItem] = Field(default_factory=list)
     certifications: list[CertificationItem] = Field(default_factory=list)
-    achievements: list[str] = Field(default_factory=list)
+    achievements: list[AchievementItem] = Field(default_factory=list)
     extra_sections: list[ExtraSection] = Field(default_factory=list)
     links: list[ExtractedLink] = Field(default_factory=list)
+
+    @field_validator("achievements", mode="before")
+    @classmethod
+    def _coerce_achievements(cls, value):
+        if isinstance(value, list):
+            return [{"name": v} if isinstance(v, str) else v
+                    for v in value]
+        return value
 
     @field_validator("certifications", mode="before")
     @classmethod
@@ -196,6 +210,8 @@ class HeroCustomization(BaseModel):
     layout: str = "split"  # split | centered | minimal
     alignment: str = "left"  # left | center
     show_monogram: bool = True
+    avatar_style: str = "gradient"  # monogram | gradient | ring | blob |
+    # sunset | ocean | forest | mono | neon | peach | royal | minimal
     heading_scale: float = 1.0
     show_cta: bool = True
     show_socials: bool = True

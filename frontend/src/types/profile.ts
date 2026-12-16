@@ -21,6 +21,7 @@ export interface ExperienceItem {
   period: string;
   location: string;
   employment_type: string;
+  certificate_url: string;
   description: string[];
 }
 
@@ -74,7 +75,7 @@ export interface Profile {
   skill_groups: SkillGroup[];
   projects: ProjectItem[];
   certifications: CertificationItem[];
-  achievements: string[];
+  achievements: { name: string; url: string }[];
   extra_sections: ExtraSection[];
   links: ExtractedLink[];
 }

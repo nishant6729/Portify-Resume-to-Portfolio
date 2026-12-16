@@ -48,6 +48,7 @@ export interface Customization {
     layout: string;
     alignment: string;
     show_monogram: boolean;
+    avatar_style: string;
     heading_scale: number;
     show_cta: boolean;
     show_socials: boolean;
@@ -100,7 +101,7 @@ export function defaultCustomization(): Customization {
     background: { type: "solid", shapes: true, hover: true, animation: "subtle" },
     sections: { hidden: [], order: [...DEFAULT_ORDER], titles: {} },
     hero: {
-      layout: "split", alignment: "left", show_monogram: true,
+      layout: "split", alignment: "left", show_monogram: true, avatar_style: "gradient",
       heading_scale: 1, show_cta: true, show_socials: true,
     },
     nav: { position: "top", style: "default", sticky: true, show_name: true, background: null },
@@ -164,4 +165,19 @@ export const PALETTES: Palette[] = [
   palette("Warm Beige", "#b45309", "#78350f", "#84cc16", "#faf6ef", "#44403c", "#292524", "#fffdf8", "#e7ddcb", "#b45309"),
   palette("Cyber Neon", "#22d3ee", "#0f172a", "#e879f9", "#050816", "#dbeafe", "#ffffff", "#0b1226", "#1e3a5f", "#0891b2"),
   palette("Forest Green", "#166534", "#052e16", "#eab308", "#f3f7f0", "#1a2e1f", "#052e16", "#ffffff", "#d3e4d0", "#166534"),
+];
+
+export const AVATAR_STYLES: { id: string; name: string; background: string; color: string; radius: string }[] = [
+  { id: "gradient", name: "Gradient", background: "linear-gradient(135deg,#7c3aed,#f97316)", color: "#fff", radius: "28%" },
+  { id: "ring", name: "Ring", background: "transparent", color: "#7c3aed", radius: "50%" },
+  { id: "blob", name: "Blob", background: "linear-gradient(135deg,#06b6d4,#3b82f6)", color: "#fff", radius: "58% 42% 55% 45% / 55% 58% 42% 45%" },
+  { id: "sunset", name: "Sunset", background: "linear-gradient(160deg,#f59e0b,#ef4444,#ec4899)", color: "#fff", radius: "50%" },
+  { id: "ocean", name: "Ocean", background: "linear-gradient(160deg,#0ea5e9,#2563eb)", color: "#fff", radius: "24%" },
+  { id: "forest", name: "Forest", background: "linear-gradient(160deg,#22c55e,#166534)", color: "#fff", radius: "50% 50% 50% 12%" },
+  { id: "mono", name: "Mono", background: "#111827", color: "#f9fafb", radius: "16%" },
+  { id: "neon", name: "Neon", background: "#0f172a", color: "#22d3ee", radius: "50%" },
+  { id: "peach", name: "Peach", background: "linear-gradient(160deg,#fda4af,#fb923c)", color: "#7c2d12", radius: "42%" },
+  { id: "royal", name: "Royal", background: "linear-gradient(160deg,#4338ca,#7c3aed)", color: "#fde68a", radius: "50% 12% 50% 12%" },
+  { id: "minimal", name: "Minimal", background: "#ffffff", color: "#111827", radius: "50%" },
+  { id: "monogram", name: "Classic", background: "#ede9fe", color: "#5b21b6", radius: "28%" },
 ];

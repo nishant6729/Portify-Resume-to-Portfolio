@@ -192,3 +192,69 @@ def test_sidebar_layout_reading_order():
         "CraveRoute", "SkillSwap", "Job Portal"]
     assert profile.skills == ["Java", "Kotlin", "Spring Boot", "Docker"]
     assert len(profile.certifications) == 2
+
+
+def test_all_bold_dash_tech_format():
+    """Real fresher format: everything bold, 'Name — Tech, Tech §'
+    project headers with the repo link on the § glyph, certificate
+    links inside experience/achievements."""
+    doc = fitz.open()
+    page = doc.new_page()
+    rows = [
+        "CANDIDATE NAME",
+        "cand@example.com • LinkedIn • GitHub",
+        "Experience",
+        "Android Intern — Zoak Tech  Jan 2026 – Mar 2026 — Certificate",
+        "• Built Kotlin apps with Firebase.",
+        "Projects",
+        "CraveRoute — Java, Spring Boot, Kafka, Redis  §",
+        "• Food delivery platform with live tracking.",
+        "• Gemini powered restaurant discovery.",
+        "SkillSwap — Kotlin, Firebase, PostgreSQL  §",
+        "• Peer learning Android application.",
+        "Job Portal — Spring Boot, Docker, Kafka  §",
+        "• Microservices hiring platform.",
+        "Achievements",
+        "Regional Winner — Buildathon  Certificate",
+        "Skills",
+        "Languages: Java, Kotlin, Python",
+    ]
+    y, pos = 48, {}
+    for line in rows:
+        page.insert_text((48, y), line, fontsize=11, fontname="hebo")
+        pos[line] = y
+        y += 17
+
+    def link(text, uri):
+        top = pos[text]
+        page.insert_link({"kind": fitz.LINK_URI,
+                          "from": fitz.Rect(48, top - 11, 520, top + 3),
+                          "uri": uri})
+
+    link("Android Intern — Zoak Tech  Jan 2026 – Mar 2026 — Certificate",
+         "https://drive.google.com/file/d/exp-cert/view")
+    link("CraveRoute — Java, Spring Boot, Kafka, Redis  §",
+         "https://github.com/cand/craveroute")
+    link("SkillSwap — Kotlin, Firebase, PostgreSQL  §",
+         "https://github.com/cand/skillswap")
+    link("Job Portal — Spring Boot, Docker, Kafka  §",
+         "https://github.com/cand/job-portal")
+    link("Regional Winner — Buildathon  Certificate",
+         "https://drive.google.com/file/d/win-cert/view")
+    profile = parse_resume(extract_pdf(doc.tobytes()))
+    assert [p.name for p in profile.projects] == [
+        "CraveRoute", "SkillSwap", "Job Portal"]
+    assert profile.projects[0].github_url.endswith("/craveroute")
+    assert profile.projects[1].github_url.endswith("/skillswap")
+    assert profile.projects[2].github_url.endswith("/job-portal")
+    assert profile.projects[0].technologies == [
+        "Java", "Spring Boot", "Kafka", "Redis"]
+    assert len(profile.projects[0].bullets) == 2
+    assert profile.experience[0].company == "Zoak Tech"
+    assert "exp-cert" in profile.experience[0].certificate_url
+    assert "win-cert" in profile.achievements[0].url
+    assert all(link.associated for link in profile.links)
+    html = render_standalone_html(profile, "gradient-modern")
+    assert html.count("View Certificate") == 2
+    assert html.count("GitHub ↗") >= 3
+    assert "monogram avatar" in html

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import pymupdf as fitz
 
 from .schemas import (
+    AchievementItem,
     CertificationItem,
     ExtractedLink,
     Contact,
@@ -51,13 +52,13 @@ URL_RE = re.compile(
 DATE_RE = re.compile(
     r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}"
     r"|\d{1,2}/\d{4}|\d{4})"
-    r"\s*(?:[-–—]|to)\s*"
+    r"\s*(?:[-–—·]|to)\s*"
     r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}"
     r"|\d{1,2}/\d{4}|\d{4}|Present|Current|Now)",
     re.IGNORECASE,
 )
 YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
-BULLET_RE = re.compile(r"^\s*(?:[•\-\*▪◦·]|\?(?=\s+[A-Z]))\s+")
+BULLET_RE = re.compile(r"^\s*\u0001?\s*(?:[•\-\*▪◦·]|\?(?=\s+[A-Z]))\s+")
 
 SECTION_ALIASES: dict[str, str] = {}
 for _canonical, _aliases in {
@@ -119,6 +120,9 @@ EXTRA_SECTION_TITLES = {
     "languages": "Languages",
     "interests": "Interests",
 }
+
+
+BOLD_MARKER = "\u0001"  # prefixes bold lines in extracted text
 
 
 @dataclass
@@ -192,8 +196,14 @@ def _page_text(page, page_number: int) -> tuple[str, list[LinkAnnotation]]:
             if text:
                 size = max((span["size"] for span in line["spans"]),
                            default=0)
+                bold = any(
+                    "bold" in span["font"].lower()
+                    or "semibold" in span["font"].lower()
+                    or "black" in span["font"].lower()
+                    or span["flags"] & 16
+                    for span in line["spans"] if span["text"].strip())
                 lines.append({"text": text, "bbox": line["bbox"],
-                              "size": size})
+                              "size": size, "bold": bold})
     if not lines:
         return page.get_text("text"), []
 
@@ -217,7 +227,12 @@ def _page_text(page, page_number: int) -> tuple[str, list[LinkAnnotation]]:
             best["text"] = f'{best["text"]} {uri}'
 
     ordered = _reading_order(lines, page.rect.width)
-    return "\n".join(l["text"] for l in ordered), annotations
+    bold_ratio = (sum(1 for l in ordered if l.get("bold"))
+                  / max(len(ordered), 1))
+    use_bold = bold_ratio <= 0.7
+    return "\n".join(
+        (BOLD_MARKER + l["text"]) if use_bold and l.get("bold")
+        else l["text"] for l in ordered), annotations
 
 
 def _merge_rows(lines: list[dict]) -> list[dict]:
@@ -297,11 +312,12 @@ def _reading_order(lines: list[dict], page_width: float) -> list[dict]:
 
 
 def _clean(line: str) -> str:
+    line = line.replace(BOLD_MARKER, "")
     return re.sub(r"\s+", " ", line).strip(" \t|•·")
 
 
 def _heading_key(line: str) -> str | None:
-    line = URL_RE.sub("", line).strip()
+    line = URL_RE.sub("", line.replace(BOLD_MARKER, "")).strip()
     key = re.sub(r"[^a-z& ]", "", line.lower()).strip()
     key = re.sub(r"\s+", " ", key)
     if len(key) > 40:
@@ -526,11 +542,14 @@ def parse_education(lines: list[str]) -> list[EducationItem]:
         group: list[str] = []
         for raw in block:
             if group and len(group) >= 2 and not BULLET_RE.match(raw) \
-                    and re.search(
+                    and (re.search(
                         r"\b(b\.?tech|m\.?tech|bachelor|master|b\.?e\b|"
                         r"m\.?e\b|b\.?sc|m\.?sc|class\s+(x|xii|10|12)|"
                         r"higher secondary|secondary school|diploma|ph\.?d)\b",
-                        raw, re.I):
+                        raw, re.I)
+                        or re.search(
+                            r"\b(institute|university|school|college|"
+                            r"board of|academy)\b", raw, re.I)):
                 split_blocks.append(group)
                 group = []
             group.append(raw)
@@ -552,7 +571,18 @@ def parse_education(lines: list[str]) -> list[EducationItem]:
                 r"|\b(\d+(?:\.\d+)?\s*%)", line, re.I)
             if grade and not item.grade:
                 item.grade = _clean(grade.group(0))
-            if not item.title:
+            is_institution = bool(re.search(
+                r"\b(institute|university|school|college|board of|"
+                r"academy)\b", line, re.I))
+            is_degree = bool(re.search(
+                r"\b(b\.?tech|m\.?tech|bachelor|master|b\.?sc|m\.?sc|"
+                r"senior secondary|secondary|class\s+(x|xii|10|12)|"
+                r"diploma|ph\.?d|mba|bca|mca)\b", line, re.I))
+            if is_degree and not item.title:
+                item.title = line
+            elif is_institution and not item.institution:
+                item.institution = line
+            elif not item.title:
                 item.title = line
             elif not item.institution and not BULLET_RE.match(raw):
                 item.institution = line
@@ -588,6 +618,15 @@ def parse_experience(lines: list[str]) -> list[ExperienceItem]:
             item = ExperienceItem()
             for raw in group:
                 line = _clean(BULLET_RE.sub("", raw))
+                for found in URL_RE.findall(line):
+                    url = _normalise_url(found)
+                    if not item.certificate_url:
+                        item.certificate_url = url
+                    line = _clean(line.replace(found, ""))
+                line = re.sub(r"\s*[—–·-]\s*certificate\s*$", "",
+                              line, flags=re.I).strip(" —–-")
+                if not line:
+                    continue
                 if BULLET_RE.match(raw):
                     if line:
                         item.description.append(line)
@@ -637,8 +676,21 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                 and (_looks_like_tech_stack(next_line)
                      or bool(re.match(r"(?i)(tech|stack|built with|tools|"
                                       r"technologies)\s*[:\-]", next_line))))
+            is_bold_title = (
+                raw.startswith(BOLD_MARKER)
+                and not _looks_like_tech_stack(line)
+                and not line.lower().startswith(
+                    ("tech", "stack", "built with", "tools",
+                     "github", "link", "demo", "live"))
+                and not URL_RE.search(line)
+                and len(line.split()) <= 10
+                and not line.endswith((".", ",")))
+            dash_tech_header = bool(re.match(
+                r"^[^—–|·]{2,60}\s+[—–·?]\s+[^,]+(?:,[^,]+){2,}$", line))
             if group and not is_bullet and len(group) >= 2 and (
-                    title_before_tech
+                    dash_tech_header
+                    or is_bold_title
+                    or title_before_tech
                     or numbered
                     or ("|" in raw and _looks_like_title(raw.split("|")[0], max_words=9))
                     or ((seen_bullet or len(line.split()) <= 4)
@@ -678,7 +730,7 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                     item.additional_links.append(url)
                 line = _clean(line.replace(found, ""))
             line = re.sub(r"\b(github|live demo|live|demo|link)\s*[:\-]\s*$",
-                          "", line, flags=re.I).strip(" |-")
+                          "", line, flags=re.I).strip(" |-§¶↗")
             if not line:
                 continue
             period, rest = _period_of(line)
@@ -694,8 +746,10 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                 item.name = parts[0].strip()
                 if len(parts) > 1 and parts[1]:
                     item.technologies = _split_skills(parts[1])
-            elif re.match(r"(tech|stack|built with|tools|technologies|"
-                          r"tech stack)\b", line, re.I):
+            elif re.match(r"(tech|stack|tools|technologies|"
+                          r"tech stack)\s*[:\-]", line, re.I) or (
+                    re.match(r"built with\b", line, re.I)
+                    and len(line.split()) <= 8):
                 item.technologies = _split_skills(
                     re.sub(r"^[^:]+:\s*", "", line))
             elif _looks_like_tech_stack(line) and not item.technologies \
@@ -844,6 +898,28 @@ def parse_certifications(lines: list[str]) -> list[CertificationItem]:
     return unique
 
 
+def parse_achievements(lines: list[str]) -> list[AchievementItem]:
+    items: list[AchievementItem] = []
+    for raw in lines:
+        line = _clean(BULLET_RE.sub("", raw))
+        if not line or line.startswith("__title__:"):
+            continue
+        url = ""
+        for found in URL_RE.findall(line):
+            url = _normalise_url(found)
+            line = _clean(line.replace(found, ""))
+        line = re.sub(r"\s*[—–-]?\s*certificate\s*$", "", line,
+                      flags=re.I).strip(" —–-")
+        if line:
+            items.append(AchievementItem(name=line, url=url))
+    seen, unique = set(), []
+    for item in items:
+        if item.name.lower() not in seen:
+            seen.add(item.name.lower())
+            unique.append(item)
+    return unique
+
+
 def parse_extra_sections(sections: dict[str, list[str]]) -> list[ExtraSection]:
     """Publications/awards/volunteer/leadership/languages/interests and
     any unknown heading — preserved, never merged or dropped."""
@@ -931,6 +1007,12 @@ def build_link_map(extracted: ExtractedResume, profile: Profile) -> list[Extract
             assign(extra, f"Project: {project.name}")
     for cert in profile.certifications:
         assign(cert.url, f"Certification: {cert.name}", "certificate")
+    for achievement in profile.achievements:
+        assign(achievement.url, f"Achievement: {achievement.name}",
+               "certificate")
+    for job in profile.experience:
+        assign(job.certificate_url,
+               f"Experience: {job.role}", "certificate")
     for link in found.values():
         if not link.associated and link.type in (
                 "github_profile", "linkedin", "professional"):
@@ -963,7 +1045,7 @@ def parse_resume(extracted: ExtractedResume) -> Profile:
         skill_groups=skill_groups,
         projects=parse_projects(sections.get("projects", [])),
         certifications=parse_certifications(sections.get("certifications", [])),
-        achievements=parse_list(sections.get("achievements", [])),
+        achievements=parse_achievements(sections.get("achievements", [])),
         extra_sections=parse_extra_sections(sections),
     )
     profile.links = build_link_map(extracted, profile)

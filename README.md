@@ -162,6 +162,16 @@ More screenshots are in [`screenshots/`](screenshots/).
     previously merged three projects into one.
   - Project titles themselves are clickable when a repository/live
     link exists, alongside the GitHub / Live demo buttons.
+  - Font weight is tracked per line: bold title lines start new
+    entries (ignored when a document is set entirely in bold, where
+    the `Name — Tech, Tech §` header pattern takes over instead).
+  - Certificate links embedded in experience and achievement lines
+    are extracted and rendered as View Certificate buttons; visible
+    URLs in descriptions are linkified; the review screen has Visit
+    buttons beside every mapped URL.
+  - The hero monogram is now an avatar with 12 selectable styles
+    (Gradient, Ring, Blob, Sunset, Ocean, Forest, Mono, Neon, Peach,
+    Royal, Minimal, Classic) in the editor's Hero section.
   - Hand-drawn doodles (squiggle underlines, stars, arrows, circled
     counts) decorate the app UI — landing, extraction review and
     template gallery — as well as generated portfolios.
@@ -471,7 +481,7 @@ cd ..
 backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
 ```
 
-42 tests cover: end-to-end parsing of the sample resume, missing-section
+43 tests cover: end-to-end parsing of the sample resume, missing-section
 resumes staying empty (nothing invented), non-PDF/empty/scanned/
 password-protected rejection, the full upload → generate → download API
 flow (including ZIP contents), wrong-extension and corrupted uploads,
@@ -504,6 +514,11 @@ Verified end-to-end in the UI with such a resume: review screen
 shows 3 projects with all repository links mapped, portfolio shows
 3 project cards with working GitHub links and 2 View Certificate
 buttons (`19-landing-doodles.png`, `20-editor-realistic-resume.png`).
+- Verified against a real all-bold fresher resume format
+  (`Name — Tech §` headers, certificate links in experience and
+  achievements): 3 projects separated with correct repositories,
+  3 View Certificate buttons, zero unassigned links, avatar picker
+  in the editor (`21-avatar-picker.png`).
 
 The frontend is type-checked and production-built with:
 

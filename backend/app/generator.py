@@ -11,6 +11,7 @@ nav, doodles). Resume data stays untouched by both.
 from __future__ import annotations
 
 import html
+import re
 import io
 import json
 import re
@@ -49,6 +50,16 @@ _HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
 
 def _colour(value: str | None) -> str | None:
     return value if value and _HEX.match(value.strip()) else None
+
+
+def linkify(text: str) -> str:
+    """Escape text and turn any visible URL into a clickable link."""
+    escaped = esc(text)
+    return re.sub(
+        r"https?://[^\s<]+",
+        lambda m: (f'<a href="{m.group(0)}" target="_blank" '
+                   f'rel="noreferrer">{m.group(0)}</a>'),
+        escaped)
 
 
 def esc(value: str) -> str:
@@ -118,6 +129,40 @@ def _heading(cust: Customization, key: str, eyebrow: str, default: str) -> str:
     return (f'<p class="eyebrow">{esc(eyebrow)}</p>'
             f'<h2 class="section-title">{esc(title)}{underline}</h2>')
 
+
+
+
+AVATAR_STYLES = {
+    "gradient": ("linear-gradient(135deg,#7c3aed,#f97316)", "#fff", "28%"),
+    "ring": ("transparent", "var(--accent)", "50%"),
+    "blob": ("linear-gradient(135deg,#06b6d4,#3b82f6)", "#fff", "58% 42% 55% 45% / 55% 58% 42% 45%"),
+    "sunset": ("linear-gradient(160deg,#f59e0b,#ef4444,#ec4899)", "#fff", "50%"),
+    "ocean": ("linear-gradient(160deg,#0ea5e9,#2563eb)", "#fff", "24%"),
+    "forest": ("linear-gradient(160deg,#22c55e,#166534)", "#fff", "50% 50% 50% 12%"),
+    "mono": ("#111827", "#f9fafb", "16%"),
+    "neon": ("#0f172a", "#22d3ee", "50%"),
+    "peach": ("linear-gradient(160deg,#fda4af,#fb923c)", "#7c2d12", "42%"),
+    "royal": ("linear-gradient(160deg,#4338ca,#7c3aed)", "#fde68a", "50% 12% 50% 12%"),
+    "minimal": ("var(--surface)", "var(--heading)", "50%"),
+}
+
+
+def _avatar_html(profile: Profile, cust: Customization) -> str:
+    if not cust.hero.show_monogram:
+        return ""
+    style = cust.hero.avatar_style or "gradient"
+    initials = esc(_initials(profile.name))
+    if style == "monogram" or style not in AVATAR_STYLES:
+        return f'<div class="monogram" aria-hidden="true">{initials}</div>'
+    background, color, radius = AVATAR_STYLES[style]
+    border = ("border:3px solid var(--accent);"
+              if style in ("ring", "minimal") else "")
+    glow = ("box-shadow:0 0 0 4px rgba(34,211,238,.25),"
+            "0 18px 40px rgba(34,211,238,.35);"
+            if style == "neon" else "")
+    return (f'<div class="monogram avatar" aria-hidden="true" '
+            f'style="background:{background};color:{color};'
+            f'border-radius:{radius};{border}{glow}">{initials}</div>')
 
 
 def render_html(profile: Profile, template_id: str | None = None,
@@ -191,7 +236,7 @@ def render_html(profile: Profile, template_id: str | None = None,
     if profile.experience:
         cards = []
         for job in profile.experience:
-            bullets = "".join(f"<li>{esc(d)}</li>" for d in job.description)
+            bullets = "".join(f"<li>{linkify(d)}</li>" for d in job.description)
             sub = " · ".join(x for x in [job.company, job.location] if x)
             cards.append(f"""
         <article class="timeline-item">
@@ -204,6 +249,7 @@ def render_html(profile: Profile, template_id: str | None = None,
             {f'<p class="sub">{esc(sub)}'
              f'{" · " + esc(job.employment_type) if job.employment_type and job.employment_type.lower() not in sub.lower() else ""}</p>' if sub else ''}
             {f'<ul>{bullets}</ul>' if bullets else ''}
+            {f'<p style="margin-top:.6rem"><a class="project-link" href="{esc(job.certificate_url)}" target="_blank" rel="noreferrer">View Certificate ↗</a></p>' if job.certificate_url else ''}
           </div>
         </article>""")
         sections["experience"] = f"""
@@ -244,7 +290,7 @@ def render_html(profile: Profile, template_id: str | None = None,
           <div class="project-mark">{esc(_initials(project.name))}</div>
           <div class="card-head"><h3>{title_html}</h3>
           {f'<span class="period">{esc(project.period)}</span>' if project.period else ''}</div>
-          {f'<p>{esc(project.description)}</p>' if project.description else ''}
+          {f'<p>{linkify(project.description)}</p>' if project.description else ''}
           {f'<ul>{bullets}</ul>' if bullets else ''}
           {f'<div class="tags">{tags}</div>' if tags else ''}
           {f'<div class="project-links">{"".join(buttons)}</div>' if buttons else ''}
@@ -326,8 +372,13 @@ def render_html(profile: Profile, template_id: str | None = None,
 
     extras = []
     if profile.achievements and "achievements" not in hidden:
-        items = "".join(f"<li>{esc(x)}</li>" for x in profile.achievements)
-        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("achievements") or "Achievements")}</h3><ul>{items}</ul></div>')
+        rows = []
+        for achievement in profile.achievements:
+            button = (f' <a class="project-link" href="{esc(achievement.url)}" '
+                      f'target="_blank" rel="noreferrer">View Certificate ↗</a>'
+                      if achievement.url else "")
+            rows.append(f"<li>{linkify(achievement.name)}{button}</li>")
+        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("achievements") or "Achievements")}</h3><ul>{"".join(rows)}</ul></div>')
     if extras:
         sections["highlights"] = f"""
     <section id="highlights" class="section reveal">
@@ -409,7 +460,7 @@ def render_html(profile: Profile, template_id: str | None = None,
             art = f"""
     <div class="hero-art reveal" aria-hidden="true">
       <div class="orb"></div>
-      <div class="monogram">{esc(_initials(name))}</div>
+      {_avatar_html(profile, cust)}
     </div>"""
         hero_html = f"""
   <section class="hero">

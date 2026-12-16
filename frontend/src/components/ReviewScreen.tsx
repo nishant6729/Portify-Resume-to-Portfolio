@@ -41,6 +41,16 @@ function Section({ icon, title, count, children }: {
   );
 }
 
+function VisitButton({ url }: { url: string }) {
+  if (!url || !url.startsWith("http")) return null;
+  return (
+    <a href={url} target="_blank" rel="noreferrer"
+      className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-violet-700">
+      Visit ↗
+    </a>
+  );
+}
+
 const inputCls = "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-violet-500 focus:outline-none";
 const labelCls = "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500";
 
@@ -161,12 +171,14 @@ export default function ReviewScreen({ profile, onChange, onContinue, onStartOve
                         <input className={inputCls} value={project.github_url}
                           placeholder="No repository link found"
                           onChange={(e) => setProject(i, { github_url: e.target.value })} />
+                        <VisitButton url={project.github_url} />
                       </div>
                       <div>
                         <label className={labelCls}>Live demo</label>
                         <input className={inputCls} value={project.live_url}
                           placeholder="No live link found"
                           onChange={(e) => setProject(i, { live_url: e.target.value })} />
+                        <VisitButton url={project.live_url} />
                       </div>
                     </div>
                   </div>
@@ -196,6 +208,7 @@ export default function ReviewScreen({ profile, onChange, onContinue, onStartOve
                       <input className={inputCls} value={cert.url}
                         placeholder="No verification link found"
                         onChange={(e) => setCert(i, { url: e.target.value })} />
+                      <VisitButton url={cert.url} />
                     </div>
                   </div>
                 ))}
