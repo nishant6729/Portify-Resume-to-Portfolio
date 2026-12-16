@@ -2,6 +2,11 @@
 
 **Your resume deserves more than a PDF.**
 
+🚀 **Live demo:** https://portify-resume-to-portfolio.vercel.app
+(full frontend + backend — upload a resume and try all 20 templates)
+
+📦 **Repository:** https://github.com/nishant6729/Portify-Resume-to-Portfolio
+
 Portify is a full-stack web application that turns an uploaded resume PDF
 into a polished, responsive portfolio website — automatically, with no
 manual data entry and no paid APIs.
@@ -391,6 +396,15 @@ cd frontend && npm run build
 `sample-resume/Alex_Sharma_Sample_Resume.pdf` is fully synthetic (fictional
 person, `example.com` email). Regenerate it any time with
 `python sample-resume/generate_sample.py` (requires PyMuPDF).
+
+## Deployment (Vercel)
+
+The live site runs on Vercel from this repository: the React frontend is
+built as a static site and the FastAPI backend runs as a Python
+serverless function (`api/index.py`), wired together by `vercel.json`
+(`/api/*` rewrites to the function). Portfolio ZIP download is stateless
+(`POST /api/portfolio/download`), so it works across serverless
+instances. Every push to `main` redeploys automatically.
 
 ## Known limitations
 
