@@ -201,7 +201,8 @@ def render_html(profile: Profile, template_id: str | None = None,
               <h3>{esc(job.role)}</h3>
               {f'<span class="period">{esc(job.period)}</span>' if job.period else ''}
             </div>
-            {f'<p class="sub">{esc(sub)}</p>' if sub else ''}
+            {f'<p class="sub">{esc(sub)}'
+             f'{" · " + esc(job.employment_type) if job.employment_type and job.employment_type.lower() not in sub.lower() else ""}</p>' if sub else ''}
             {f'<ul>{bullets}</ul>' if bullets else ''}
           </div>
         </article>""")
@@ -215,16 +216,29 @@ def render_html(profile: Profile, template_id: str | None = None,
         cards = []
         for project in profile.projects:
             tags = "".join(_tag(t) for t in project.technologies)
-            link = (f'<a class="project-link" href="{esc(project.link)}" '
-                    f'target="_blank" rel="noreferrer">View project ↗</a>'
-                    if project.link else "")
+            bullets = "".join(f"<li>{esc(b)}</li>" for b in project.bullets)
+            buttons = []
+            if project.github_url:
+                buttons.append(
+                    f'<a class="project-link" href="{esc(project.github_url)}" '
+                    f'target="_blank" rel="noreferrer">GitHub ↗</a>')
+            if project.live_url:
+                buttons.append(
+                    f'<a class="project-link" href="{esc(project.live_url)}" '
+                    f'target="_blank" rel="noreferrer">Live demo ↗</a>')
+            if not buttons and project.link:
+                buttons.append(
+                    f'<a class="project-link" href="{esc(project.link)}" '
+                    f'target="_blank" rel="noreferrer">View project ↗</a>')
             cards.append(f"""
         <article class="card project-card">
           <div class="project-mark">{esc(_initials(project.name))}</div>
-          <h3>{esc(project.name)}</h3>
+          <div class="card-head"><h3>{esc(project.name)}</h3>
+          {f'<span class="period">{esc(project.period)}</span>' if project.period else ''}</div>
           {f'<p>{esc(project.description)}</p>' if project.description else ''}
+          {f'<ul>{bullets}</ul>' if bullets else ''}
           {f'<div class="tags">{tags}</div>' if tags else ''}
-          {link}
+          {f'<div class="project-links">{"".join(buttons)}</div>' if buttons else ''}
         </article>""")
         sections["projects"] = f"""
     <section id="projects" class="section reveal">
@@ -233,11 +247,21 @@ def render_html(profile: Profile, template_id: str | None = None,
     </section>"""
 
     if profile.skills:
-        chips = "".join(_skill_chip(s) for s in profile.skills)
+        groups = [g for g in profile.skill_groups if g.skills]
+        if len(groups) > 1 or (groups and groups[0].category):
+            body = "".join(
+                f'<div class="skill-group">'
+                f'{f"<h3>{esc(g.category)}</h3>" if g.category else ""}'
+                f'<div class="skills">'
+                f'{"".join(_skill_chip(s) for s in g.skills)}</div></div>'
+                for g in groups)
+        else:
+            chips = "".join(_skill_chip(s) for s in profile.skills)
+            body = f'<div class="skills">{chips}</div>'
         sections["skills"] = f"""
     <section id="skills" class="section reveal">
       {_heading(cust, "skills", "04 — Toolkit", "Skills")}
-      <div class="skills">{chips}</div>
+      {body}
     </section>"""
 
     if profile.education:
@@ -261,8 +285,18 @@ def render_html(profile: Profile, template_id: str | None = None,
 
     extras = []
     if profile.certifications and "certifications" not in hidden:
-        items = "".join(f"<li>{esc(x)}</li>" for x in profile.certifications)
-        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("certifications") or "Certifications")}</h3><ul>{items}</ul></div>')
+        rows = []
+        for cert in profile.certifications:
+            meta = " · ".join(x for x in [cert.issuer, cert.date] if x)
+            verify = (f' <a class="project-link" href="{esc(cert.url)}" '
+                      f'target="_blank" rel="noreferrer">Verify ↗</a>'
+                      if cert.url else "")
+            cred = (f'<span class="period">ID: {esc(cert.credential_id)}</span>'
+                    if cert.credential_id else "")
+            rows.append(f"<li><strong>{esc(cert.name)}</strong>"
+                        f"{f'<br /><span class=\"sub\">{esc(meta)}</span>' if meta else ''}"
+                        f"{cred}{verify}</li>")
+        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("certifications") or "Certifications")}</h3><ul>{"".join(rows)}</ul></div>')
     if profile.achievements and "achievements" not in hidden:
         items = "".join(f"<li>{esc(x)}</li>" for x in profile.achievements)
         extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("achievements") or "Achievements")}</h3><ul>{items}</ul></div>')
@@ -271,6 +305,16 @@ def render_html(profile: Profile, template_id: str | None = None,
     <section id="highlights" class="section reveal">
       {_heading(cust, "highlights", "06 — Highlights", "Certifications & achievements")}
       <div class="grid">{''.join(extras)}</div>
+    </section>"""
+
+    for extra in profile.extra_sections:
+        if not extra.items:
+            continue
+        rows = "".join(f"<li>{esc(x)}</li>" for x in extra.items)
+        sections[extra.key] = f"""
+    <section id="{esc(extra.key)}" class="section reveal">
+      {_heading(cust, extra.key, extra.title, extra.title)}
+      <div class="card"><ul>{rows}</ul></div>
     </section>"""
 
     contact_rows = []
@@ -592,6 +636,10 @@ _EXTRA_BASE = """
 .doodle-scribble{position:absolute;width:110px;left:4%;bottom:1.4rem;opacity:.8}
 @media(max-width:760px){.doodle-arrow,.doodle-circle{display:none}}
 .project-grid{align-items:stretch}
+.project-links{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.9rem}
+.skill-group{margin-bottom:1.6rem}
+.skill-group h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--muted);margin-bottom:.7rem}
 .project-card{height:100%}
 """
 

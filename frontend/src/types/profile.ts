@@ -11,6 +11,7 @@ export interface EducationItem {
   title: string;
   institution: string;
   period: string;
+  grade: string;
   details: string[];
 }
 
@@ -19,14 +20,38 @@ export interface ExperienceItem {
   company: string;
   period: string;
   location: string;
+  employment_type: string;
   description: string[];
 }
 
 export interface ProjectItem {
   name: string;
   description: string;
+  bullets: string[];
   technologies: string[];
   link: string;
+  github_url: string;
+  live_url: string;
+  period: string;
+}
+
+export interface CertificationItem {
+  name: string;
+  issuer: string;
+  date: string;
+  credential_id: string;
+  url: string;
+}
+
+export interface SkillGroup {
+  category: string;
+  skills: string[];
+}
+
+export interface ExtraSection {
+  key: string;
+  title: string;
+  items: string[];
 }
 
 export interface Profile {
@@ -37,9 +62,11 @@ export interface Profile {
   education: EducationItem[];
   experience: ExperienceItem[];
   skills: string[];
+  skill_groups: SkillGroup[];
   projects: ProjectItem[];
-  certifications: string[];
+  certifications: CertificationItem[];
   achievements: string[];
+  extra_sections: ExtraSection[];
 }
 
 export interface TemplateMeta {

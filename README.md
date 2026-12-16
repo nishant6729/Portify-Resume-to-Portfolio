@@ -109,6 +109,36 @@ More screenshots are in [`screenshots/`](screenshots/).
   a ZIP (`index.html`, `styles.css`, `script.js`, `profile.json`,
   `customization.json`) in the selected template **with all editor
   customizations applied**, working standalone on any static host.
+- **Universal resume parsing** — built for any profession, not just
+  developers: freshers, experienced professionals, designers, managers,
+  business roles, students and non-technical candidates. Nothing is
+  hardcoded to a person, project, company or count.
+  - Every repeated entry is an independent structured object: projects
+    (title, description, bullets, technologies, GitHub URL, live URL,
+    dates), experience (role, company, type, duration, location,
+    responsibilities), education (degree, institution, dates, grade),
+    certifications (name, issuer, date, credential ID, verification
+    URL), achievements and skills (with the resume's own categories
+    preserved as skill groups).
+  - Section headings are recognised across terminologies (Employment
+    History, Career Experience, Core Competencies, Selected Work,
+    Licenses & Certifications, ...). Publications, awards, volunteering,
+    leadership, languages and interests render as their own sections,
+    and even unknown ALL-CAPS headings are preserved as extra sections
+    instead of being merged into a neighbouring one.
+  - Links are classified by purpose and mapped contextually:
+    `github.com/<user>` is the profile, `github.com/<user>/<repo>`
+    belongs to its project, Behance/Dribbble/portfolio links become
+    the website, certification verification URLs stay with their
+    certification. Uncertain links are never attached to the wrong
+    entry, and no URL is ever invented.
+  - Two-column PDFs are read column-by-column; hyphenated line breaks
+    are re-joined; wrapped bullet continuations merge back; duplicate
+    entries are de-duplicated; no array is truncated or merged.
+  - Sections are generated from the data actually present — a business
+    resume with no projects gets no Projects section, a student gets
+    education/certifications/languages highlighted. Empty sections
+    never render and content is never fabricated.
 - **No database, no auth, no API keys** — runs entirely locally.
 
 ## Technology stack
@@ -408,7 +438,7 @@ cd ..
 backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
 ```
 
-26 tests cover: end-to-end parsing of the sample resume, missing-section
+34 tests cover: end-to-end parsing of the sample resume, missing-section
 resumes staying empty (nothing invented), non-PDF/empty/scanned/
 password-protected rejection, the full upload → generate → download API
 flow (including ZIP contents), wrong-extension and corrupted uploads,
@@ -420,7 +450,15 @@ builder editor — all 8 projects rendering, skill-logo mapping with
 letter fallback, customization (colours, fonts, card style, hidden/
 reordered/renamed sections, hero/nav/doodle settings) applying to the
 preview **and** the downloaded ZIP, doodle styles, and multi-project /
-multi-role parsing without blank lines.
+multi-role parsing without blank lines, and universal parsing across
+synthetic resumes — designer (selected work, Behance link, awards),
+business professional (no projects, structured certification with
+credential ID), student (no projects/experience, languages/volunteer/
+interests), experienced developer (3 jobs, GitHub vs live project
+links, skill categories, certification verification URL, publications),
+unknown-heading preservation, hyphenated line breaks, a two-column
+PDF reading-order test, and 12 projects + 6 certifications with no
+fixed-count assumptions.
 
 The frontend is type-checked and production-built with:
 
@@ -464,6 +502,10 @@ cd frontend && npm run build
 - Screenshots `14-editor-live-preview.png`,
   `15-editor-mobile-preview.png` and `16-editor-after-refresh.png`
   are from this run.
+- Universal parsing verified the same night with designer, business
+  and student resume PDFs through the live API and the real UI
+  (designer: 2 projects + Awards section in the editor,
+  `17-editor-designer-resume.png`).
 
 ## Sample resume
 

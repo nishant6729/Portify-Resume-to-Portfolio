@@ -249,6 +249,9 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
   if (profile.skills.length) presentSections.push("skills");
   if (profile.education.length) presentSections.push("education");
   if (profile.certifications.length || profile.achievements.length) presentSections.push("highlights");
+  for (const extra of profile.extra_sections ?? []) {
+    if (extra.items.length) presentSections.push(extra.key);
+  }
   presentSections.push("contact");
   const orderedSections = [
     ...cust.sections.order.filter((k) => presentSections.includes(k)),
@@ -444,7 +447,9 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
                   <div key={key} className={`rounded-lg px-2 py-1.5 ${isHidden ? "bg-stone-50 opacity-55" : "bg-stone-50"}`}>
                     <div className="flex items-center gap-1.5">
                       <span className="flex-1 truncate text-sm font-medium text-stone-700">
-                        {SECTION_LABELS[key] ?? key}
+                        {SECTION_LABELS[key]
+                          ?? profile.extra_sections?.find((e) => e.key === key)?.title
+                          ?? key}
                       </span>
                       <button type="button" aria-label={`Move ${key} up`}
                         disabled={i === 0} onClick={() => moveSection(key, -1)}

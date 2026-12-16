@@ -1,7 +1,7 @@
 """Pydantic schemas for the structured profile extracted from a resume."""
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Contact(BaseModel):
@@ -17,6 +17,7 @@ class EducationItem(BaseModel):
     title: str = ""
     institution: str = ""
     period: str = ""
+    grade: str = ""
     details: list[str] = Field(default_factory=list)
 
 
@@ -25,14 +26,41 @@ class ExperienceItem(BaseModel):
     company: str = ""
     period: str = ""
     location: str = ""
+    employment_type: str = ""
     description: list[str] = Field(default_factory=list)
 
 
 class ProjectItem(BaseModel):
     name: str = ""
     description: str = ""
+    bullets: list[str] = Field(default_factory=list)
     technologies: list[str] = Field(default_factory=list)
     link: str = ""
+    github_url: str = ""
+    live_url: str = ""
+    period: str = ""
+
+
+class CertificationItem(BaseModel):
+    name: str = ""
+    issuer: str = ""
+    date: str = ""
+    credential_id: str = ""
+    url: str = ""
+
+
+class SkillGroup(BaseModel):
+    category: str = ""
+    skills: list[str] = Field(default_factory=list)
+
+
+class ExtraSection(BaseModel):
+    """Any resume section we do not model explicitly (publications,
+    awards, volunteering, leadership, languages, ...). Preserved and
+    rendered generically so no information is silently dropped."""
+    key: str = ""
+    title: str = ""
+    items: list[str] = Field(default_factory=list)
 
 
 class Profile(BaseModel):
@@ -43,9 +71,19 @@ class Profile(BaseModel):
     education: list[EducationItem] = Field(default_factory=list)
     experience: list[ExperienceItem] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
+    skill_groups: list[SkillGroup] = Field(default_factory=list)
     projects: list[ProjectItem] = Field(default_factory=list)
-    certifications: list[str] = Field(default_factory=list)
+    certifications: list[CertificationItem] = Field(default_factory=list)
     achievements: list[str] = Field(default_factory=list)
+    extra_sections: list[ExtraSection] = Field(default_factory=list)
+
+    @field_validator("certifications", mode="before")
+    @classmethod
+    def _coerce_certifications(cls, value):
+        # Older saved sessions stored certifications as plain strings.
+        if isinstance(value, list):
+            return [{"name": v} if isinstance(v, str) else v for v in value]
+        return value
 
 
 class GenerateRequest(BaseModel):
@@ -131,7 +169,8 @@ class SectionCustomization(BaseModel):
     hidden: list[str] = Field(default_factory=list)
     order: list[str] = Field(default_factory=lambda: [
         "about", "experience", "projects", "skills",
-        "education", "highlights", "contact",
+        "education", "highlights", "publications", "awards",
+        "volunteer", "leadership", "languages", "interests", "contact",
     ])
     titles: dict[str, str] = Field(default_factory=dict)
 

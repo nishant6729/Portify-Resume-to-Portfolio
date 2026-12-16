@@ -72,6 +72,12 @@ export const DEFAULT_ORDER = [
   "skills",
   "education",
   "highlights",
+  "publications",
+  "awards",
+  "volunteer",
+  "leadership",
+  "languages",
+  "interests",
   "contact",
 ];
 
@@ -111,6 +117,12 @@ export const SECTION_LABELS: Record<string, string> = {
   highlights: "Certifications & Achievements",
   certifications: "Certifications",
   achievements: "Achievements",
+  publications: "Publications",
+  awards: "Awards & Honors",
+  volunteer: "Volunteer Experience",
+  leadership: "Leadership",
+  languages: "Languages",
+  interests: "Interests",
   contact: "Contact",
 };
 
