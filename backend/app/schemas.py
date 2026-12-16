@@ -38,6 +38,7 @@ class ProjectItem(BaseModel):
     link: str = ""
     github_url: str = ""
     live_url: str = ""
+    additional_links: list[str] = Field(default_factory=list)
     period: str = ""
 
 
@@ -63,6 +64,17 @@ class ExtraSection(BaseModel):
     items: list[str] = Field(default_factory=list)
 
 
+class ExtractedLink(BaseModel):
+    """Every URL found in the resume, classified by purpose. Unassigned
+    links are kept for review instead of being discarded or guessed."""
+    url: str = ""
+    type: str = "other"  # github_profile | github_repo | linkedin |
+    # website | live_demo | certificate | publication | professional | other
+    page: int = 0
+    associated: str = ""  # entity name it was mapped to, if any
+    confidence: str = "low"  # high | medium | low
+
+
 class Profile(BaseModel):
     name: str = ""
     headline: str = ""
@@ -76,6 +88,7 @@ class Profile(BaseModel):
     certifications: list[CertificationItem] = Field(default_factory=list)
     achievements: list[str] = Field(default_factory=list)
     extra_sections: list[ExtraSection] = Field(default_factory=list)
+    links: list[ExtractedLink] = Field(default_factory=list)
 
     @field_validator("certifications", mode="before")
     @classmethod
@@ -169,7 +182,7 @@ class SectionCustomization(BaseModel):
     hidden: list[str] = Field(default_factory=list)
     order: list[str] = Field(default_factory=lambda: [
         "about", "experience", "projects", "skills",
-        "education", "highlights", "publications", "awards",
+        "education", "highlights", "certifications", "publications", "awards",
         "volunteer", "leadership", "languages", "interests", "contact",
     ])
     titles: dict[str, str] = Field(default_factory=dict)

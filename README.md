@@ -132,6 +132,26 @@ More screenshots are in [`screenshots/`](screenshots/).
     the website, certification verification URLs stay with their
     certification. Uncertain links are never attached to the wrong
     entry, and no URL is ever invented.
+  - **Embedded hyperlink annotations are extracted independently of
+    visible text**: lines carry bounding boxes, each clickable
+    annotation is matched to the line it sits on by rectangle overlap,
+    and its URL travels with that line into structured parsing — so a
+    clickable project title yields that project's GitHub repository
+    and a clickable certificate name yields its verification URL, even
+    when no URL is printed in the resume.
+  - Every URL is classified (GitHub profile vs repository, LinkedIn,
+    live demo, certificate, professional profile, website) with page
+    number, mapped entity and confidence; ambiguous links are kept
+    unassigned for review instead of being guessed or discarded.
+  - An **Extraction Preview** step after upload shows personal info,
+    projects with their repository/live URLs, certifications with
+    verification URLs, experience, education, skills and every mapped
+    professional link — with lightweight inline corrections before
+    template selection. Automatic extraction stays the default.
+  - Certifications render as a dedicated section with issuer, date,
+    credential ID and a functional **View Certificate** button;
+    project cards show GitHub / Live demo buttons opening the actual
+    mapped URLs.
   - Two-column PDFs are read column-by-column; hyphenated line breaks
     are re-joined; wrapped bullet continuations merge back; duplicate
     entries are de-duplicated; no array is truncated or merged.
@@ -438,7 +458,7 @@ cd ..
 backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
 ```
 
-34 tests cover: end-to-end parsing of the sample resume, missing-section
+40 tests cover: end-to-end parsing of the sample resume, missing-section
 resumes staying empty (nothing invented), non-PDF/empty/scanned/
 password-protected rejection, the full upload → generate → download API
 flow (including ZIP contents), wrong-extension and corrupted uploads,
@@ -458,7 +478,12 @@ interests), experienced developer (3 jobs, GitHub vs live project
 links, skill categories, certification verification URL, publications),
 unknown-heading preservation, hyphenated line breaks, a two-column
 PDF reading-order test, and 12 projects + 6 certifications with no
-fixed-count assumptions.
+fixed-count assumptions, and embedded-hyperlink extraction — real
+generated PDFs with clickable project titles and certificate names
+(URLs absent from visible text) verifying repository/certificate
+mapping, profile-vs-repo separation, plain-text + embedded mixing,
+unassigned-link retention, URL classification, and the mapped links
+rendering as buttons in the portfolio and downloaded ZIP.
 
 The frontend is type-checked and production-built with:
 
@@ -506,6 +531,11 @@ cd frontend && npm run build
   and student resume PDFs through the live API and the real UI
   (designer: 2 projects + Awards section in the editor,
   `17-editor-designer-resume.png`).
+- Embedded-links flow verified end-to-end in the UI: upload →
+  Extraction Preview showing both repository links and both
+  certificate links mapped to their entries
+  (`18-extraction-review.png`) → gallery → editor, with GitHub and
+  View Certificate buttons present in the live portfolio.
 
 ## Sample resume
 

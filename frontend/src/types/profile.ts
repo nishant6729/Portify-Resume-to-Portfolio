@@ -32,7 +32,16 @@ export interface ProjectItem {
   link: string;
   github_url: string;
   live_url: string;
+  additional_links: string[];
   period: string;
+}
+
+export interface ExtractedLink {
+  url: string;
+  type: string;
+  page: number;
+  associated: string;
+  confidence: string;
 }
 
 export interface CertificationItem {
@@ -67,6 +76,7 @@ export interface Profile {
   certifications: CertificationItem[];
   achievements: string[];
   extra_sections: ExtraSection[];
+  links: ExtractedLink[];
 }
 
 export interface TemplateMeta {

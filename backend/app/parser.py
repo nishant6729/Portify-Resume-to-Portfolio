@@ -18,6 +18,7 @@ import pymupdf as fitz
 
 from .schemas import (
     CertificationItem,
+    ExtractedLink,
     Contact,
     EducationItem,
     ExperienceItem,
@@ -121,9 +122,18 @@ EXTRA_SECTION_TITLES = {
 
 
 @dataclass
+class LinkAnnotation:
+    """A clickable hyperlink embedded in the PDF (annotation), with the
+    visible anchor text it is attached to and its page number."""
+    url: str
+    page: int
+    anchor: str = ""
+
+
+@dataclass
 class ExtractedResume:
     text: str
-    links: list[str]
+    links: list[LinkAnnotation]
     pages: int
 
 
@@ -147,13 +157,11 @@ def extract_pdf(data: bytes) -> ExtractedResume:
         raise ResumeError("That PDF has no pages.", 422)
 
     pages_text: list[str] = []
-    links: list[str] = []
-    for page in doc:
-        pages_text.append(_page_text(page))
-        for link in page.get_links():
-            uri = link.get("uri")
-            if uri:
-                links.append(uri)
+    links: list[LinkAnnotation] = []
+    for page_number, page in enumerate(doc, start=1):
+        text, annotations = _page_text(page, page_number)
+        pages_text.append(text)
+        links.extend(annotations)
     text = "\n".join(pages_text).strip()
     if len(re.sub(r"\s", "", text)) < 40:
         raise ResumeError(
@@ -164,29 +172,62 @@ def extract_pdf(data: bytes) -> ExtractedResume:
     return ExtractedResume(text=text, links=links, pages=doc.page_count)
 
 
-def _page_text(page) -> str:
-    """Page text in reading order, aware of two-column layouts.
+def _page_text(page, page_number: int) -> tuple[str, list[LinkAnnotation]]:
+    """Page text in reading order with embedded hyperlinks injected.
 
-    Single-column pages keep PyMuPDF's natural order. When text blocks
-    clearly form two columns (substantial blocks on both halves), the
-    left column is read top-to-bottom, then the right column — so a
-    sidebar resume does not interleave skills into experience.
+    Lines are extracted with their bounding boxes (PyMuPDF dict mode).
+    Two-column pages are read left column then right column. Every
+    hyperlink annotation is matched to the line it sits on by rectangle
+    overlap, and its URL is appended to that line — so a clickable
+    project title or certificate name carries its repository /
+    verification URL into the structured parsing that follows, even
+    when the URL is not visible as text.
     """
-    blocks = [b for b in page.get_text("blocks") if b[4].strip()]
-    if len(blocks) < 4:
-        return page.get_text("text")
+    lines: list[dict] = []
+    for block in page.get_text("dict")["blocks"]:
+        if block.get("type") != 0:
+            continue
+        for line in block["lines"]:
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if text:
+                lines.append({"text": text, "bbox": line["bbox"]})
+    if not lines:
+        return page.get_text("text"), []
+
+    annotations: list[LinkAnnotation] = []
+    for link in page.get_links():
+        uri = link.get("uri")
+        if not uri or not uri.startswith("http"):
+            continue
+        rect = fitz.Rect(link["from"])
+        best, best_overlap = None, 0.0
+        for line in lines:
+            overlap = fitz.Rect(line["bbox"]) & rect
+            area = abs(overlap.width * overlap.height) \
+                if not overlap.is_empty else 0.0
+            if area > best_overlap:
+                best, best_overlap = line, area
+        anchor = best["text"] if best else ""
+        annotations.append(LinkAnnotation(url=uri, page=page_number,
+                                          anchor=anchor))
+        if best is not None and uri not in best["text"]:
+            best["text"] = f'{best["text"]} {uri}'
+
     mid = page.rect.width / 2
-    left = [b for b in blocks if b[2] <= mid + 20]
-    right = [b for b in blocks if b[0] >= mid - 20]
-    spanning = [b for b in blocks if b not in left and b not in right]
-    if len(left) >= 2 and len(right) >= 2 and len(spanning) <= 2:
+    left = [l for l in lines if l["bbox"][2] <= mid + 20]
+    right = [l for l in lines if l["bbox"][0] >= mid - 20]
+    spanning = [l for l in lines if l not in left and l not in right]
+    if len(left) >= 3 and len(right) >= 3 and len(spanning) <= 3:
         def column_text(column):
-            ordered = sorted(column, key=lambda b: (round(b[1] / 10), b[0]))
-            return "\n".join(b[4].strip() for b in ordered)
-        head = column_text(spanning) if spanning else ""
-        parts = [p for p in [head, column_text(left), column_text(right)] if p]
-        return "\n".join(parts)
-    return page.get_text("text")
+            ordered = sorted(column, key=lambda l: (round(l["bbox"][1] / 10),
+                                                    l["bbox"][0]))
+            return "\n".join(l["text"] for l in ordered)
+        parts = [column_text(spanning), column_text(left),
+                 column_text(right)]
+        return "\n".join(p for p in parts if p), annotations
+    ordered = sorted(lines, key=lambda l: (round(l["bbox"][1] / 10),
+                                           l["bbox"][0]))
+    return "\n".join(l["text"] for l in ordered), annotations
 
 
 def _clean(line: str) -> str:
@@ -269,7 +310,7 @@ def _normalise_url(url: str) -> str:
     return url
 
 
-def parse_contact(text: str, links: list[str], header: list[str]) -> Contact:
+def parse_contact(text: str, links: list[LinkAnnotation], header: list[str]) -> Contact:
     contact = Contact()
     email = EMAIL_RE.search(text)
     if email:
@@ -287,7 +328,7 @@ def parse_contact(text: str, links: list[str], header: list[str]) -> Contact:
     header_text = "\n".join(header)
     header_urls = [_normalise_url(u) for u in URL_RE.findall(header_text)]
     urls = [_normalise_url(u) for u in URL_RE.findall(text)]
-    urls += [_normalise_url(u) for u in links if u.startswith("http")]
+    urls += [_normalise_url(a.url) for a in links]
     for url in dict.fromkeys(urls):  # dedupe, keep order
         low = url.lower()
         path = re.sub(r"^https?://[^/]+", "", low).strip("/")
@@ -542,8 +583,13 @@ def parse_projects(lines: list[str]) -> list[ProjectItem]:
                 if "github.com" in low:
                     if not item.github_url:
                         item.github_url = url
+                    elif url != item.github_url:
+                        item.additional_links.append(url)
                 elif "linkedin.com" not in low and not item.live_url:
                     item.live_url = url
+                elif "linkedin.com" not in low \
+                        and url not in item.additional_links:
+                    item.additional_links.append(url)
                 line = _clean(line.replace(found, ""))
             line = re.sub(r"\b(github|live demo|live|demo|link)\s*[:\-]\s*$",
                           "", line, flags=re.I).strip(" |-")
@@ -733,6 +779,76 @@ def parse_extra_sections(sections: dict[str, list[str]]) -> list[ExtraSection]:
     return extras
 
 
+
+_CERT_DOMAINS = ("credly.com", "coursera.org", "udemy.com", "edx.org",
+                 "certmetrics.com", "verify", "credential", "badgr",
+                 "accredible.com", "skilljar", "google.com/certification",
+                 "microsoft.com/en-us/credentials", "aws.amazon.com/certification")
+_PROFESSIONAL_DOMAINS = ("behance.net", "dribbble.com", "medium.com",
+                         "kaggle.com", "leetcode.com", "codechef.com",
+                         "hackerrank.com", "stackoverflow.com",
+                         "gitlab.com", "bitbucket.org", "researchgate.net",
+                         "scholar.google", "orcid.org", "figma.com")
+
+
+def classify_url(url: str) -> str:
+    low = url.lower()
+    path = re.sub(r"^https?://[^/]+", "", low).strip("/")
+    if "github.com" in low:
+        return "github_profile" if "/" not in path else "github_repo"
+    if "linkedin.com" in low:
+        return "linkedin"
+    if any(d in low for d in _CERT_DOMAINS):
+        return "certificate"
+    if any(d in low for d in _PROFESSIONAL_DOMAINS):
+        return "professional"
+    if any(d in low for d in ("vercel.app", "netlify.app", "github.io",
+                              "herokuapp.com", "railway.app", "render.com",
+                              "streamlit.app", "demo")):
+        return "live_demo"
+    return "website"
+
+
+def build_link_map(extracted: ExtractedResume, profile: Profile) -> list[ExtractedLink]:
+    """Classify every URL (visible text + embedded annotations) and
+    record where it was mapped. Ambiguous links stay unassigned with
+    low confidence for user review — never guessed onto an entity."""
+    found: dict[str, ExtractedLink] = {}
+    for annotation in extracted.links:
+        url = _normalise_url(annotation.url)
+        found.setdefault(url, ExtractedLink(
+            url=url, type=classify_url(url), page=annotation.page))
+    for raw in URL_RE.findall(extracted.text):
+        url = _normalise_url(raw)
+        found.setdefault(url, ExtractedLink(url=url, type=classify_url(url)))
+
+    def assign(url: str, entity: str, link_type: str | None = None) -> None:
+        if not url:
+            return
+        link = found.setdefault(url, ExtractedLink(
+            url=url, type=link_type or classify_url(url)))
+        link.associated = entity
+        link.confidence = "high"
+        if link_type:
+            link.type = link_type
+
+    assign(profile.contact.github, "GitHub profile", "github_profile")
+    assign(profile.contact.linkedin, "LinkedIn profile", "linkedin")
+    assign(profile.contact.website, "Personal website", "website")
+    for project in profile.projects:
+        assign(project.github_url, f"Project: {project.name}", "github_repo")
+        assign(project.live_url, f"Project: {project.name}", "live_demo")
+        for extra in project.additional_links:
+            assign(extra, f"Project: {project.name}")
+    for cert in profile.certifications:
+        assign(cert.url, f"Certification: {cert.name}", "certificate")
+    for link in found.values():
+        if not link.associated and link.type in (
+                "github_profile", "linkedin", "professional"):
+            link.confidence = "medium"
+    return list(found.values())
+
+
 def parse_resume(extracted: ExtractedResume) -> Profile:
     header, sections = split_sections(extracted.text)
     contact = parse_contact(extracted.text, extracted.links, header)
@@ -747,7 +863,7 @@ def parse_resume(extracted: ExtractedResume) -> Profile:
         for skill in group.skills:
             if skill.lower() not in {x.lower() for x in skills}:
                 skills.append(skill)
-    return Profile(
+    profile = Profile(
         name=name,
         headline=headline,
         summary=" ".join(summary_lines),
@@ -761,3 +877,5 @@ def parse_resume(extracted: ExtractedResume) -> Profile:
         achievements=parse_list(sections.get("achievements", [])),
         extra_sections=parse_extra_sections(sections),
     )
+    profile.links = build_link_map(extracted, profile)
+    return profile

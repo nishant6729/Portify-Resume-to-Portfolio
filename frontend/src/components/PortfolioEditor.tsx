@@ -248,7 +248,8 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
   if (profile.projects.length) presentSections.push("projects");
   if (profile.skills.length) presentSections.push("skills");
   if (profile.education.length) presentSections.push("education");
-  if (profile.certifications.length || profile.achievements.length) presentSections.push("highlights");
+  if (profile.achievements.length) presentSections.push("highlights");
+  if (profile.certifications.length) presentSections.push("certifications");
   for (const extra of profile.extra_sections ?? []) {
     if (extra.items.length) presentSections.push(extra.key);
   }
@@ -477,11 +478,6 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
                   </div>
                 );
               })}
-              {profile.certifications.length > 0 && (
-                <ToggleRow label="Show certifications"
-                  value={!cust.sections.hidden.includes("certifications")}
-                  onChange={() => toggleSection("certifications")} />
-              )}
               {profile.achievements.length > 0 && (
                 <ToggleRow label="Show achievements"
                   value={!cust.sections.hidden.includes("achievements")}

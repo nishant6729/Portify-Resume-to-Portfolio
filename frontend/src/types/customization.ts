@@ -72,6 +72,7 @@ export const DEFAULT_ORDER = [
   "skills",
   "education",
   "highlights",
+  "certifications",
   "publications",
   "awards",
   "volunteer",

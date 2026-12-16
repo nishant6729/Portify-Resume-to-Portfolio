@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Landing from "./components/Landing";
 import PortfolioEditor from "./components/PortfolioEditor";
+import ReviewScreen from "./components/ReviewScreen";
 import ProcessingOverlay, { type Phase } from "./components/ProcessingOverlay";
 import TemplateGallery from "./components/TemplateGallery";
 import { uploadResume } from "./services/api";
@@ -9,7 +10,7 @@ import type { Profile } from "./types/profile";
 const DEFAULT_TEMPLATE = "gradient-modern";
 const SESSION_KEY = "portify-session";
 
-type Screen = "landing" | "gallery" | "editor";
+type Screen = "landing" | "review" | "gallery" | "editor";
 
 interface Session {
   profile: Profile;
@@ -59,7 +60,7 @@ export default function App() {
         if (percent >= 100) setPhase("processing");
       });
       setProfile(extracted);
-      setScreen("gallery");
+      setScreen("review");
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -85,7 +86,17 @@ export default function App() {
 
   return (
     <>
-      {screen === "editor" && profile ? (
+      {screen === "review" && profile ? (
+        <ReviewScreen
+          profile={profile}
+          onChange={setProfile}
+          onContinue={() => {
+            setScreen("gallery");
+            window.scrollTo({ top: 0 });
+          }}
+          onStartOver={startOver}
+        />
+      ) : screen === "editor" && profile ? (
         <PortfolioEditor
           profile={profile}
           templateId={selectedTemplate}

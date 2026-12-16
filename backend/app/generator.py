@@ -226,6 +226,10 @@ def render_html(profile: Profile, template_id: str | None = None,
                 buttons.append(
                     f'<a class="project-link" href="{esc(project.live_url)}" '
                     f'target="_blank" rel="noreferrer">Live demo ↗</a>')
+            for extra in project.additional_links:
+                buttons.append(
+                    f'<a class="project-link" href="{esc(extra)}" '
+                    f'target="_blank" rel="noreferrer">Link ↗</a>')
             if not buttons and project.link:
                 buttons.append(
                     f'<a class="project-link" href="{esc(project.link)}" '
@@ -283,27 +287,46 @@ def render_html(profile: Profile, template_id: str | None = None,
       <div class="stack">{''.join(cards)}</div>
     </section>"""
 
-    extras = []
     if profile.certifications and "certifications" not in hidden:
-        rows = []
+        award_icon = (
+            '<svg class="cert-icon" viewBox="0 0 24 24" fill="none" '
+            'aria-hidden="true"><circle cx="12" cy="9" r="6" '
+            'stroke="currentColor" stroke-width="2"/>'
+            '<path d="M8.5 14 L7 22 L12 19 L17 22 L15.5 14" '
+            'stroke="currentColor" stroke-width="2" '
+            'stroke-linejoin="round"/></svg>')
+        cards = []
         for cert in profile.certifications:
             meta = " · ".join(x for x in [cert.issuer, cert.date] if x)
-            verify = (f' <a class="project-link" href="{esc(cert.url)}" '
-                      f'target="_blank" rel="noreferrer">Verify ↗</a>'
+            button = (f'<a class="cta cta-primary cert-button" '
+                      f'href="{esc(cert.url)}" target="_blank" '
+                      f'rel="noreferrer">View Certificate ↗</a>'
                       if cert.url else "")
-            cred = (f'<span class="period">ID: {esc(cert.credential_id)}</span>'
+            cred = (f'<p class="sub">Credential ID: '
+                    f'{esc(cert.credential_id)}</p>'
                     if cert.credential_id else "")
-            rows.append(f"<li><strong>{esc(cert.name)}</strong>"
-                        f"{f'<br /><span class=\"sub\">{esc(meta)}</span>' if meta else ''}"
-                        f"{cred}{verify}</li>")
-        extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("certifications") or "Certifications")}</h3><ul>{"".join(rows)}</ul></div>')
+            cards.append(f"""
+        <article class="card cert-card">
+          {award_icon}
+          <h3>{esc(cert.name)}</h3>
+          {f'<p class="sub">{esc(meta)}</p>' if meta else ''}
+          {cred}
+          {button}
+        </article>""")
+        sections["certifications"] = f"""
+    <section id="certifications" class="section reveal">
+      {_heading(cust, "certifications", "Credentials", "Certifications")}
+      <div class="grid cert-grid">{''.join(cards)}</div>
+    </section>"""
+
+    extras = []
     if profile.achievements and "achievements" not in hidden:
         items = "".join(f"<li>{esc(x)}</li>" for x in profile.achievements)
         extras.append(f'<div class="card"><h3>{esc(cust.sections.titles.get("achievements") or "Achievements")}</h3><ul>{items}</ul></div>')
     if extras:
         sections["highlights"] = f"""
     <section id="highlights" class="section reveal">
-      {_heading(cust, "highlights", "06 — Highlights", "Certifications & achievements")}
+      {_heading(cust, "highlights", "06 — Highlights", "Achievements")}
       <div class="grid">{''.join(extras)}</div>
     </section>"""
 
@@ -638,6 +661,9 @@ _EXTRA_BASE = """
 .project-grid{align-items:stretch}
 .project-links{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.9rem}
 .skill-group{margin-bottom:1.6rem}
+.cert-card{display:flex;flex-direction:column;gap:.35rem}
+.cert-icon{width:34px;height:34px;color:var(--accent)}
+.cert-button{margin-top:auto;align-self:flex-start;padding:.55rem 1.1rem;font-size:.9rem}
 .skill-group h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.12em;
   color:var(--muted);margin-bottom:.7rem}
 .project-card{height:100%}
