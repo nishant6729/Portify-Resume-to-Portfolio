@@ -1,0 +1,404 @@
+# Portify — Resume to Portfolio
+
+**Your resume deserves more than a PDF.**
+
+Portify is a full-stack web application that turns an uploaded resume PDF
+into a polished, responsive portfolio website — automatically, with no
+manual data entry and no paid APIs.
+
+Upload a PDF → the backend extracts and organises your experience,
+education, skills, projects, certifications and achievements → **choose
+from 20 professionally designed templates** with live previews rendered
+from your own resume data → preview the final portfolio on
+desktop/tablet/mobile, open it full-screen, or download it as a
+standalone ZIP website you can host anywhere.
+
+![Portify landing page](screenshots/01-landing.png)
+
+![Template gallery with live previews](screenshots/03-template-gallery.png)
+
+| Live template preview | Final portfolio (Neo-Brutalist) |
+| --- | --- |
+| ![Terminal Developer live preview](screenshots/05-template-live-preview-terminal.png) | ![Generated portfolio](screenshots/10-portfolio-preview-brutalist.png) |
+
+More screenshots are in [`screenshots/`](screenshots/).
+
+---
+
+## Features
+
+- **Drag-and-drop PDF upload** with real upload progress, file validation
+  (format, size, empty file) and remove/replace before submitting.
+- **Real resume parsing** (PyMuPDF): name, headline, summary, email, phone,
+  location, LinkedIn/GitHub/website, education, work experience and
+  internships, technical skills, projects with technology tags,
+  certifications and achievements.
+- **Honest by design** — nothing is invented. Missing sections are omitted
+  from the portfolio instead of being filled with placeholder content.
+  Scanned/image-only, corrupted and password-protected PDFs produce clear,
+  specific error messages.
+- **Premium generated portfolio**: hero, about, experience timeline,
+  project cards, skills, education, certifications/achievements and a
+  contact section, with responsive navigation, smooth scrolling and
+  scroll-reveal animations. It adapts to however much information the
+  resume actually contains.
+- **20 portfolio templates** — Minimal Professional, Modern Developer,
+  Creative Designer, Corporate Executive, Glassmorphism, Swiss Minimal,
+  Tech Startup, Terminal Developer, Elegant Dark, Gradient Modern,
+  Editorial, Bento Grid, Timeline Professional, Personal Brand,
+  Neo-Brutalist, Minimal Light, Creative Agency, Modern Resume,
+  Developer Portfolio Pro and Premium Glass Dark. Each has its own
+  layout family, typography, palette, hero, navigation and card design
+  (not just a recolour).
+- **Template gallery** with live thumbnails rendered from *your* resume,
+  search, category filters (Minimal / Professional / Creative /
+  Developer / Dark), selected state, and a full-screen live preview with
+  desktop/tablet/mobile sizes and prev/next template switching — no
+  re-upload needed to compare designs.
+- **Preview & export**: desktop/mobile preview toggle, change template
+  after generating, open the portfolio as a full page, or download a ZIP
+  (`index.html`, `styles.css`, `script.js`, `profile.json`) in the
+  selected template that works standalone on any static host.
+- **No database, no auth, no API keys** — runs entirely locally.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, Lucide icons |
+| Backend | Python 3.10+, FastAPI, Pydantic v2, Uvicorn |
+| PDF parsing | PyMuPDF (text + hyperlink extraction) |
+| Data | JSON structured profile (Pydantic schema), local file storage |
+| Tests | pytest + FastAPI TestClient |
+
+## Architecture
+
+```
+┌─────────────────────────────┐        ┌──────────────────────────────────┐
+│  React frontend (Vite)      │  REST  │  FastAPI backend                 │
+│                             │ ─────► │                                  │
+│  Landing + upload card      │  PDF   │  POST /api/resume/upload         │
+│  Processing overlay         │ ◄───── │    └─ parser.py  (PyMuPDF +      │
+│  Template gallery (20 live  │  JSON  │       deterministic rules)       │
+│   thumbnails + full preview)│ ─────► │  GET  /api/templates             │
+│  Portfolio preview (iframe) │ ─────► │  POST /api/portfolio/preview     │
+│                             │ ─────► │  POST /api/portfolio/generate    │
+│                             │ ◄───── │    └─ generator.py + templates.py│
+│  Download ZIP               │ ◄───── │  GET  /api/portfolio/{id}/download│
+└─────────────────────────────┘        └──────────────────────────────────┘
+```
+
+The preview, the full-page view and the downloaded ZIP all render the
+**same generated HTML**, so what you preview is exactly what you download.
+
+## Folder structure
+
+```
+Portify/
+├── frontend/
+│   ├── src/
+│   │   ├── components/      Landing, UploadCard, ProcessingOverlay,
+│   │   │                    TemplateGallery, TemplatePreviewModal,
+│   │   │                    PreviewScreen, Logo
+│   │   ├── services/api.ts  Typed API client (XHR upload + progress)
+│   │   ├── types/profile.ts TypeScript profile/portfolio types
+│   │   ├── App.tsx          Screen state machine
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── tailwind.config.js
+│   └── vite.config.ts       Dev proxy: /api → 127.0.0.1:8000
+├── backend/
+│   ├── app/
+│   │   ├── main.py          FastAPI routes
+│   │   ├── parser.py        PDF extraction + resume parsing rules
+│   │   ├── generator.py     Portfolio HTML/CSS/JS + ZIP packaging
+│   │   ├── templates.py     20-template registry (layout, type, palette)
+│   │   ├── schemas.py       Pydantic profile schema
+│   │   └── config.py        Environment-driven configuration
+│   ├── requirements.txt
+│   └── requirements-dev.txt (adds pytest + httpx)
+├── sample-resume/           Synthetic demo resume (Alex Sharma) + generator
+├── screenshots/             App and generated-portfolio screenshots
+├── tests/                   Parser, API + template-engine tests
+├── START_PORTIFY.bat        Windows one-click starter (see below)
+├── WINDOWS_ME_KAISE_CHALAYE.txt
+├── .env.example
+├── START_PORTIFY.bat        One-click Windows starter
+├── WINDOWS_ME_KAISE_CHALAYE.txt  Simple Windows instructions
+└── README.md
+```
+
+## Windows one-click start
+
+Extract the ZIP, open the `Portify` folder and double-click
+**`START_PORTIFY.bat`**. It checks/installs Python (via winget — if it
+installs, close the window and double-click the .bat again), creates the
+backend virtual environment, installs backend and frontend packages,
+starts both servers and opens <http://localhost:5173>. Manual setup
+below works on every OS.
+
+## Prerequisites
+
+- Python 3.10 or newer
+- Node.js 18 or newer (with npm)
+
+## Setup & running
+
+### Windows — one click (easiest)
+
+Extract the ZIP, open the `Portify` folder and double-click
+**`START_PORTIFY.bat`**. It checks for Python (installing Python 3.12 via
+`winget` if missing — close the window and run the script again after that
+install), creates the backend virtual environment, installs backend and
+frontend packages, starts both servers in separate windows, and opens
+<http://localhost:5173>. Keep both server windows open while using the app.
+Simple step-by-step instructions are in `WINDOWS_ME_KAISE_CHALAYE.txt`.
+
+### Manual setup (any OS)
+
+You need **two terminals**: one for the backend, one for the frontend.
+Run each `cd` from the folder that contains `Portify` — if you are already
+inside the `Portify` folder, use `cd backend` / `cd frontend` instead.
+
+### 1. Backend (terminal 1)
+
+```bash
+cd Portify/backend
+python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+# Windows (PowerShell)
+# .venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+Backend is now at <http://127.0.0.1:8000> — interactive API docs at
+<http://127.0.0.1:8000/docs>, health check at `/api/health`.
+
+### 2. Frontend (terminal 2)
+
+```bash
+cd Portify/frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>, upload a resume PDF (try
+`sample-resume/Alex_Sharma_Sample_Resume.pdf`), click
+**Generate my portfolio**, pick one of the 20 templates in the gallery
+(Preview shows it full-screen with your data), then **Use This
+Template** to generate and download the final portfolio.
+
+> In development the Vite dev server proxies `/api` to the backend, so no
+> CORS or URL configuration is needed. For a production build:
+> `npm run build` (output in `frontend/dist/`), and set
+> `VITE_API_BASE_URL` if the API is hosted on another origin.
+
+### Environment variables
+
+See [`.env.example`](.env.example). All are optional:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MAX_UPLOAD_MB` | `5` | Maximum resume PDF size |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins |
+| `GENERATED_DIR` | `backend/generated` | Where generated portfolio JSON is stored |
+| `VITE_API_BASE_URL` | *(empty)* | Frontend API base URL (empty = same origin / dev proxy) |
+
+No API keys are required or used anywhere.
+
+## API documentation
+
+Base URL (local): `http://127.0.0.1:8000`. Full interactive docs at `/docs`.
+
+### `GET /api/health`
+Returns `{"status": "ok", "max_upload_mb": 5.0}`.
+
+### `POST /api/resume/upload`
+Multipart form upload, field name `file`, PDF only, max size configurable.
+
+```bash
+curl -F file=@sample-resume/Alex_Sharma_Sample_Resume.pdf \
+  http://127.0.0.1:8000/api/resume/upload
+```
+
+Response `200`:
+```json
+{
+  "profile": {
+    "name": "Alex Sharma",
+    "headline": "Full Stack Developer",
+    "summary": "Full stack developer who builds…",
+    "contact": {
+      "email": "alex.sharma@example.com",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/alexsharma",
+      "github": "https://github.com/alexsharma",
+      "website": ""
+    },
+    "education":  [{ "title": "…", "institution": "…", "period": "…", "details": [] }],
+    "experience": [{ "role": "…", "company": "…", "period": "…", "location": "", "description": [] }],
+    "skills": ["Python", "TypeScript", "React"],
+    "projects": [{ "name": "…", "description": "…", "technologies": [], "link": "" }],
+    "certifications": [],
+    "achievements": []
+  },
+  "pages": 1,
+  "characters_extracted": 1768
+}
+```
+
+Errors return `{"detail": "<human-readable message>"}` with status
+`400` (not a PDF / empty), `413` (too large) or `422` (corrupted,
+password-protected, scanned/no-text, or unrecognisable resume).
+
+### `GET /api/templates`
+Returns the 20 template metadata objects (`id`, `name`, `description`,
+`categories`, `layout`, `palette`) used by the gallery.
+
+### `POST /api/portfolio/preview`
+Body: `{"profile": { … }, "template_id": "terminal-developer"}`.
+Returns `{ "template_id", "standalone_html" }` — a live render of that
+template with the supplied profile, without persisting anything. The
+gallery uses this for thumbnails and full-screen previews, so switching
+templates never requires re-uploading.
+
+### `POST /api/portfolio/generate`
+Body: `{"profile": { …structured profile as above… },
+"template_id": "neo-brutalist"}` (`template_id` optional, defaults to
+`gradient-modern`; unknown ids return `400`).
+Returns `{ "id", "template_id", "profile", "html", "standalone_html" }`
+where `html` is the `index.html` shipped in the ZIP and
+`standalone_html` is the same page with CSS/JS inlined (used for
+preview and full-page view). The selected template is stored with the
+portfolio, so `GET /api/portfolio/{id}` and the download ZIP always use
+the chosen design.
+
+### `GET /api/portfolio/{id}`
+Returns the same payload as generate for a previously generated portfolio
+(`404` if the id is unknown).
+
+### `GET /api/portfolio/{id}/download`
+Downloads `<name>-portfolio.zip` containing `index.html`, `styles.css`,
+`script.js`, `profile.json` and a short `README.txt`. Unzip and open
+`index.html` — no server or build step needed.
+
+## How resume parsing works
+
+Deterministic and explainable — no LLM, nothing hallucinated
+(`backend/app/parser.py`):
+
+1. **Extract** — PyMuPDF pulls text (all pages) and hyperlink targets.
+   Empty, non-PDF, corrupted, password-protected and scanned/no-text PDFs
+   are rejected with specific messages before parsing.
+2. **Segment** — lines are split into sections by recognising common
+   headings and their aliases ("Work Experience", "Internships",
+   "Technical Skills", "Featured Projects", "Awards", …). Everything
+   before the first heading is the header block.
+3. **Contact & identity** — email/phone/URLs via targeted regexes plus
+   PDF hyperlink annotations (so a "LinkedIn" label linking to a profile
+   still resolves); name and headline come from the header block.
+4. **Sections** — skills are split on commas/pipes with category labels
+   ("Languages: …") stripped; experience/education/projects are grouped
+   into entries, date ranges are extracted, bullets become descriptions,
+   and `Project | React, FastAPI` headers yield technology tags. The
+   parser also copes with PDFs that lose blank lines between entries.
+5. **Validate** — the result is a Pydantic `Profile`; absent information
+   stays empty and the generator omits those sections entirely.
+
+## How portfolio generation works
+
+Resume data and presentation are fully separate: the same structured
+profile JSON feeds every template. `backend/app/templates.py` is the
+template registry — each of the 20 templates declares its metadata,
+structural layout family (classic, sidebar, terminal, editorial, bento,
+brutalist, glass, Swiss grid, two-column resume, centred, agency, …),
+typography, colour palette and template-specific CSS.
+`backend/app/generator.py` renders the profile into a designed,
+responsive single-page site (cream/ink/violet-coral palette, Fraunces +
+Inter typography, sticky nav, hero with monogram artwork, experience
+timeline, project cards, skill chips, contact rows, scroll-reveal via
+IntersectionObserver, `prefers-reduced-motion` respected). All resume
+text is HTML-escaped. The same renderer produces the preview HTML and
+the downloadable ZIP.
+
+## Error handling
+
+| Situation | Behaviour |
+| --- | --- |
+| Wrong file type | Inline message in the upload card; API `400` |
+| Empty / oversized file (> 5 MB) | Inline message; API `400` / `413` |
+| Corrupted PDF | API `422` with re-export guidance |
+| Password-protected PDF | API `422` asking to remove the password |
+| Scanned / image-only PDF | API `422` explaining text-based PDFs are required |
+| Missing sections (no projects, etc.) | Those sections simply don't appear |
+| Backend unreachable | Friendly "is the backend running?" message, retry by re-submitting |
+
+Upload progress is real (bytes sent via XHR); later stages show an honest
+spinner until the backend responds — no fake percentages.
+
+## Testing
+
+```bash
+cd Portify/backend
+pip install -r requirements-dev.txt
+cd ..
+backend/.venv/bin/python -m pytest tests/ -v   # or: python -m pytest tests/ -v
+```
+
+18 tests cover: end-to-end parsing of the sample resume, missing-section
+resumes staying empty (nothing invented), non-PDF/empty/scanned/
+password-protected rejection, the full upload → generate → download API
+flow (including ZIP contents), wrong-extension and corrupted uploads,
+unknown-portfolio `404`, and the template engine — 20 unique templates,
+every template rendering the same data while hiding missing sections,
+no two templates producing identical output, preview/generate/download
+honouring the selected template, and unknown-template `400`.
+
+The frontend is type-checked and production-built with:
+
+```bash
+cd frontend && npm run build
+```
+
+### Verified manually (16 Dec 2026)
+
+- Backend started with Uvicorn; frontend with Vite; sample resume uploaded
+  **through the real UI** and via `curl` through the Vite proxy.
+- Extracted profile verified field-by-field (2 experience, 2 projects,
+  17 skills, 1 education, 2 certifications, 2 achievements).
+- Template gallery verified in the browser: 20 live-thumbnail cards,
+  search ("terminal" → 1 result), Dark filter (6 templates), full-screen
+  live preview with prev/next switching and mobile size, select +
+  "Use This Template", and Change-template after generating without
+  re-uploading.
+- All 20 template previews verified via the API to contain the same
+  resume data (name, company, project, skill, education).
+- Portfolio preview (desktop + mobile toggle), full-page open and ZIP
+  download verified in a selected template (Neo-Brutalist); the unzipped
+  site opened from disk and every section checked.
+- Invalid extension (`400`), corrupted PDF (`422`) and oversized PDF
+  (`413`) verified against the live API.
+- Responsive landing page checked at 390 px width; screenshots in
+  `screenshots/` are from these live runs.
+
+## Sample resume
+
+`sample-resume/Alex_Sharma_Sample_Resume.pdf` is fully synthetic (fictional
+person, `example.com` email). Regenerate it any time with
+`python sample-resume/generate_sample.py` (requires PyMuPDF).
+
+## Known limitations
+
+- Scanned/image-only PDFs are not OCR-processed; they are detected and
+  reported clearly instead.
+- Parsing is rule-based: very unconventional layouts (multi-column
+  sidebars, tables for skills) may extract imperfectly. Standard
+  single-column resumes with clear headings work best.
+- Generated portfolios are stored locally (memory + JSON files); there is
+  no account system or hosted publishing — download the ZIP and host it
+  anywhere static.

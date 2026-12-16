@@ -1,0 +1,27 @@
+# Dependencies & environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build output
+frontend/dist/
+backend/generated/
+
+# Local config & secrets
+.env
+.env.local
+
+# Tooling caches
+.pytest_cache/
+.vite/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+*.tsbuildinfo
+
+.vercel

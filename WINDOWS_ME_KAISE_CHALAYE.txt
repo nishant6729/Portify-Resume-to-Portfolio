@@ -1,0 +1,31 @@
+PORTIFY - WINDOWS ME KAISE CHALAYE
+==================================
+
+Sabse easy tareeka (recommended)
+--------------------------------
+1. ZIP ko extract karo.
+2. Portify folder kholo.
+3. START_PORTIFY.bat par double-click karo.
+4. Pehli baar setup me kuch minutes lagenge:
+   - Python na ho to script winget se Python 3.12 install karega.
+     Install ke baad window band karke START_PORTIFY.bat dobara chalao.
+   - Backend packages aur frontend packages apne aap install honge.
+5. Do windows khulengi: Portify Backend aur Portify Frontend.
+   Dono ko khula rehne do.
+6. Browser me http://localhost:5173 khulega.
+7. Test ke liye sample-resume folder ki
+   Alex_Sharma_Sample_Resume.pdf upload karo.
+
+Band karne ke liye
+------------------
+Dono server windows band kar do, ya unme Ctrl+C dabao.
+
+Agar kuch fail ho
+-----------------
+- Python fail: python.org se Python 3.12 install karo aur
+  "Add python.exe to PATH" zaroor tick karo. Phir script dobara chalao.
+- npm fail: nodejs.org se Node.js LTS install karo, phir script dobara chalao.
+- Port busy error aaye to purani backend/frontend windows band karke
+  script dobara chalao.
+
+Manual commands README.md me bhi diye hain.
