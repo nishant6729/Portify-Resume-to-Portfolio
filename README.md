@@ -195,12 +195,10 @@ More screenshots are in [`screenshots/`](screenshots/).
     cards on a dark section, offset step cards, FAQ and a circled
     final call-to-action (`23-landing-editorial.png`,
     `24-landing-why.png`, `25-landing-templates.png`).
-  - **Illustrated character avatars**: eight hand-drawn SVG
-    characters (Creator, Thinker, Designer, Hustler, Scholar, Coder,
-    Storyteller, Listener) with different hair, skin tones, shirts
-    and accessories (glasses, cap, headphones), now the default hero
-    avatar; the twelve initials styles remain available below them
-    in the picker (`30-character-avatar.png`).
+  - Stick-figure doodle characters across the landing page:
+    coffee-coding hero, waving, pointing, reading, thumbs-up and
+    celebrating poses with captions (`31-landing-stick-hero.png`,
+    `32-landing-stick-why.png`, `33-landing-stick-cta.png`).
   - Hand-drawn doodles (squiggle underlines, stars, arrows, circled
     counts) decorate the app UI — landing, extraction review and
     template gallery — as well as generated portfolios.

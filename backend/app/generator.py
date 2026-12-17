@@ -206,7 +206,7 @@ def _character_svg(style: str) -> str:
 def _avatar_html(profile: Profile, cust: Customization) -> str:
     if not cust.hero.show_monogram:
         return ""
-    style = cust.hero.avatar_style or "char-1"
+    style = cust.hero.avatar_style or "gradient"
     initials = esc(_initials(profile.name))
     if style in CHARACTER_AVATARS:
         return (f'<div class="monogram avatar character" aria-hidden="true" '
