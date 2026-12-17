@@ -18,7 +18,7 @@ from your own resume data → preview the final portfolio on
 desktop/tablet/mobile, open it full-screen, or download it as a
 standalone ZIP website you can host anywhere.
 
-![Portify landing page](screenshots/01-landing.png)
+![Portify landing page](screenshots/34-landing-clean.png)
 
 ![Template gallery with live previews](screenshots/03-template-gallery.png)
 
