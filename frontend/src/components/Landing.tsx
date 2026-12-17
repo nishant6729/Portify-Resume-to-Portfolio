@@ -17,72 +17,6 @@ const fadeUp = {
   transition: { duration: 0.55 },
 };
 
-/** Little hand-drawn character: person + laptop + coffee. */
-function DoodlePerson({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 170" fill="none" aria-hidden="true" className={className}>
-      <circle cx="70" cy="42" r="24" stroke="currentColor" strokeWidth="4" />
-      <path d="M52 34 q18 -16 36 0" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="62" cy="42" r="2.6" fill="currentColor" />
-      <circle cx="79" cy="42" r="2.6" fill="currentColor" />
-      <path d="M62 54 q8 6 17 0" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M70 66 v44 M70 84 l-30 16 M70 84 l34 10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M70 110 l-20 42 M70 110 l26 40" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <rect x="104" y="78" width="62" height="42" rx="6" stroke="currentColor" strokeWidth="4" />
-      <path d="M98 128 h74" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M118 92 l10 8 -10 8 M138 108 h14" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M160 34 h18 v16 h-18 z M178 38 q10 4 0 10" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
-      <path d="M166 26 q3 -6 0 -11 M174 26 q3 -6 0 -11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-
-/** Stick-figure doodle characters in different poses. */
-function StickFigure({ pose, className = "" }: { pose: string; className?: string }) {
-  const head = (
-    <>
-      <circle cx="60" cy="34" r="20" stroke="currentColor" strokeWidth="4" />
-      <path d="M45 27 q15 -13 30 0" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="53" cy="34" r="2.4" fill="currentColor" />
-      <circle cx="67" cy="34" r="2.4" fill="currentColor" />
-      <path d="M53 44 q7 5 14 0" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-    </>
-  );
-  const poses: Record<string, React.ReactNode> = {
-    wave: (<>
-      <path d="M60 54 v42 M60 68 l-26 14 M60 68 l24 -26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M60 96 l-18 40 M60 96 l20 38" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M92 30 q6 -8 14 -6 M94 42 q9 -4 14 2" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </>),
-    point: (<>
-      <path d="M60 54 v42 M60 68 l-24 16 M60 68 h38" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M60 96 l-18 40 M60 96 l20 38" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M104 58 l10 10 -10 10" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-    </>),
-    celebrate: (<>
-      <path d="M60 54 v42 M60 66 l-28 -24 M60 66 l28 -24" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M60 96 l-20 38 M60 96 l22 36" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M22 22 l4 8 M98 20 l-3 9 M60 4 v10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </>),
-    read: (<>
-      <path d="M60 54 v42 M60 70 l-14 18 M60 70 l14 18" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M60 96 l-18 40 M60 96 l20 38" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M38 84 q11 -6 22 0 q11 -6 22 0 v22 q-11 -6 -22 0 q-11 -6 -22 0 Z" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
-    </>),
-    thumbs: (<>
-      <path d="M60 54 v42 M60 68 l-26 14 M60 68 l26 -6" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M60 96 l-18 40 M60 96 l20 38" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <path d="M88 62 v-12 q0 -6 6 -6 q5 0 4 7 l-1 5 h9 q4 0 3 5 l-2 12 q-1 5 -6 5 h-13 Z" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
-    </>),
-  };
-  return (
-    <svg viewBox="0 0 120 145" fill="none" aria-hidden="true" className={className}>
-      {head}
-      {poses[pose] ?? poses.wave}
-    </svg>
-  );
-}
 
 function Sticker({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -157,16 +91,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
               sidebar layouts, even the links hiding behind a § — and hands
               you a portfolio you can share in a minute.
             </p>
-            <div className="mt-9 flex items-end gap-5">
-              <DoodlePerson className="w-56 text-ink shrink-0" />
-              <div className="pb-3">
-                <p className="font-display italic text-lg leading-snug">
-                  you, sipping coffee…
-                  <br />
-                  <span className="text-muted">while Portify does the boring bit</span>
-                </p>
-              </div>
-            </div>
           </motion.div>
 
           <motion.div id="upload" className="relative scroll-mt-28"
@@ -213,10 +137,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
             building a website.
           </h2>
           </div>
-          <div className="hidden md:block text-center shrink-0">
-            <StickFigure pose="wave" className="w-28 text-ink" />
-            <p className="font-display italic text-muted mt-1">hi, that's you</p>
-          </div>
         </motion.div>
         <div className="mt-14 border-t-2 border-ink">
           {[
@@ -251,10 +171,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
             <div>
               <p className="font-display italic text-coral text-lg">pick your vibe <DoodleHeart className="inline-block w-6 text-coral align-middle ml-1 -rotate-6" /></p>
               <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Twenty looks. One upload.</h2>
-            </div>
-            <div className="hidden lg:block text-center shrink-0">
-              <StickFigure pose="point" className="w-28 text-white" />
-              <p className="font-display italic text-white/60 mt-1">pick one, any one</p>
             </div>
             <p className="text-white/60 text-lg max-w-md">
               Every template is responsive, gently animated and hides
@@ -302,12 +218,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
           <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">
             Four steps. You only do the first one.
           </h2>
-          <div className="mt-6 flex items-center gap-4">
-            <StickFigure pose="read" className="w-24 text-ink" />
-            <p className="font-display italic text-lg text-muted">
-              step one is just… uploading.<br />we handle the reading.
-            </p>
-          </div>
         </motion.div>
         <div className="grid md:grid-cols-4 gap-5 mt-12">
           {[
@@ -333,12 +243,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
           <motion.div {...fadeUp}>
             <p className="font-display italic text-violet text-lg">good questions <DoodleSparkles className="inline-block w-9 text-violet/60 align-middle ml-1" /></p>
             <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Before you ask…</h2>
-            <div className="mt-6 flex items-center gap-4">
-              <StickFigure pose="thumbs" className="w-24 text-ink" />
-              <p className="font-display italic text-lg text-muted">
-                short answers, honest ones.
-              </p>
-            </div>
           </motion.div>
           <div className="mt-12 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
             {[
@@ -390,10 +294,6 @@ export default function Landing({ onSubmit, serverError }: Props) {
           <p className="text-muted text-sm mt-5">
             Free, no account, nothing stored on our servers.
           </p>
-          <div className="mt-10 flex flex-col items-center">
-            <StickFigure pose="celebrate" className="w-32 text-ink" />
-            <p className="font-display italic text-muted mt-1">future you, portfolio live</p>
-          </div>
         </motion.div>
       </section>
 
