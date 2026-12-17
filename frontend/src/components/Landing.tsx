@@ -1,11 +1,8 @@
 import { motion } from "framer-motion";
-import {
-  ArrowRight, Briefcase, FileText, GraduationCap, LayoutTemplate,
-  ShieldCheck, Sparkles, Wand2, Zap,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileText } from "lucide-react";
 import Logo from "./Logo";
 import UploadCard from "./UploadCard";
-import { DoodleArrow, DoodleSparkles, DoodleStar, Squiggle } from "./Doodles";
+import { DoodleArrow, DoodleCircle, DoodleSparkles, DoodleStar, Squiggle } from "./Doodles";
 
 interface Props {
   onSubmit: (file: File) => void;
@@ -19,97 +16,131 @@ const fadeUp = {
   transition: { duration: 0.55 },
 };
 
+/** Little hand-drawn character: person + laptop + coffee. */
+function DoodlePerson({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 170" fill="none" aria-hidden="true" className={className}>
+      <circle cx="70" cy="42" r="24" stroke="currentColor" strokeWidth="4" />
+      <path d="M52 34 q18 -16 36 0" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="62" cy="42" r="2.6" fill="currentColor" />
+      <circle cx="79" cy="42" r="2.6" fill="currentColor" />
+      <path d="M62 54 q8 6 17 0" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M70 66 v44 M70 84 l-30 16 M70 84 l34 10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <path d="M70 110 l-20 42 M70 110 l26 40" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <rect x="104" y="78" width="62" height="42" rx="6" stroke="currentColor" strokeWidth="4" />
+      <path d="M98 128 h74" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <path d="M118 92 l10 8 -10 8 M138 108 h14" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M160 34 h18 v16 h-18 z M178 38 q10 4 0 10" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M166 26 q3 -6 0 -11 M174 26 q3 -6 0 -11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Sticker({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <span className={`inline-block rounded-full border-2 border-ink px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider shadow-[3px_3px_0_#1c1917] ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+const TEMPLATES: [string, string, string][] = [
+  ["Studio", "Oversized type, expanding work rows", "bg-[#f5efe4]"],
+  ["Canvas", "Bright cards, pill buttons, recruiter-ready", "bg-white"],
+  ["Midnight", "Terminal hero, glowing timeline", "bg-[#14121f] text-white"],
+  ["Editorial", "Warm paper, towering serif masthead", "bg-[#faf3e3]"],
+  ["Bento", "Every section a tile, great on mobile", "bg-[#eef4ff]"],
+  ["Swiss", "Numbered sections, colour-flood hover", "bg-white"],
+  ["Brutal", "Hard shadows, sticker labels, pressy buttons", "bg-[#ffe45e]"],
+  ["Ledger", "Typeset paper CV, prints clean", "bg-[#f7f5ef]"],
+];
+
 export default function Landing({ onSubmit, serverError }: Props) {
   return (
-    <div id="top" className="overflow-x-clip">
-      <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur border-b border-line">
+    <div id="top" className="overflow-x-clip bg-[#faf6ee]">
+      <header className="sticky top-0 z-40 bg-[#faf6ee]/90 backdrop-blur border-b-2 border-ink/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center gap-6">
           <Logo />
           <nav className="hidden md:flex gap-6 text-sm font-semibold text-muted ml-4">
+            <a className="hover:text-violet" href="#why">Why Portify</a>
+            <a className="hover:text-violet" href="#templates">Templates</a>
             <a className="hover:text-violet" href="#how">How it works</a>
-            <a className="hover:text-violet" href="#features">Features</a>
-            <a className="hover:text-violet" href="#example">Example</a>
+            <a className="hover:text-violet" href="#faq">FAQ</a>
           </nav>
-          <a
-            href="#upload"
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm hover:bg-violet hover:shadow-lift transition"
-          >
+          <a href="#upload"
+            className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm shadow-[3px_3px_0_#6c4cf1] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition">
             Upload resume <ArrowRight size={16} />
           </a>
         </div>
       </header>
 
-      {/* Hero + upload */}
-      <section className="relative">
-        <div aria-hidden className="absolute -top-32 -right-32 w-[480px] h-[480px] rounded-full bg-gradient-to-br from-violet/25 to-coral/25 blur-3xl" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-16 lg:pt-20 grid lg:grid-cols-2 gap-12 items-center">
-          <motion.div className="min-w-0" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white border border-line px-3.5 py-1.5 text-sm font-semibold text-muted">
-              <Sparkles size={15} className="text-violet" /> Resume → Portfolio, automatically
-            </p>
-            <h1 className="relative font-display font-semibold text-5xl sm:text-6xl xl:text-7xl leading-[1.02] mt-6">
-              Your resume deserves more than a{" "}
-              <span className="relative inline-block text-transparent bg-clip-text bg-gradient-to-r from-violet to-coral">
-                PDF.
-                <Squiggle className="absolute -bottom-2 left-0 w-full text-coral" />
-              </span>
-              <DoodleStar className="absolute -top-4 right-2 w-9 text-amber-400 rotate-12 hidden sm:block" />
-              <DoodleSparkles className="absolute top-16 -left-8 w-12 text-violet/50 hidden xl:block" />
-            </h1>
-            <p className="text-muted text-lg mt-6 max-w-xl leading-relaxed">
-              Upload your resume and Portify reads it, organises your experience,
-              skills and projects, and designs a polished portfolio website around
-              your story — in seconds, with zero manual typing.
-            </p>
+      {/* Announcement */}
+      <div className="bg-ink text-white text-center text-sm font-semibold py-2.5 px-4">
+        New: 20 templates, shareable links and one-click export.{" "}
+        <a href="#templates" className="underline decoration-coral decoration-2 underline-offset-4 hover:text-coral">
+          See templates
+        </a>
+      </div>
 
-            <DoodleArrow className="w-16 text-coral mt-6 ml-24 hidden lg:block rotate-6" />
-            {/* Transformation visual */}
-            <div className="mt-9 flex items-center gap-3 sm:gap-4 max-w-xl">
-              <div className="flex-1 min-w-0 bg-white border border-line rounded-2xl shadow-card p-4 rotate-[-2deg]">
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <FileText size={16} className="text-coral" /> resume.pdf
-                </div>
-                <div className="mt-3 space-y-2">
-                  <div className="h-2 rounded bg-ink/70 w-2/3" />
-                  <div className="h-2 rounded bg-line w-full" />
-                  <div className="h-2 rounded bg-line w-5/6" />
-                  <div className="h-2 rounded bg-line w-3/4" />
-                </div>
-              </div>
-              <span className="grid place-items-center w-11 h-11 rounded-full bg-ink text-white shrink-0 shadow-lift">
-                <Wand2 size={19} />
+      {/* Hero */}
+      <section className="relative">
+        <div aria-hidden className="absolute inset-0 opacity-[0.35]"
+          style={{ backgroundImage: "radial-gradient(#d8cfc0 1.4px, transparent 1.4px)", backgroundSize: "26px 26px" }} />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-20 lg:pt-24 grid lg:grid-cols-[1.15fr_1fr] gap-14 items-center">
+          <motion.div className="min-w-0" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Sticker className="bg-[#ffe45e] -rotate-2">no forms</Sticker>
+              <Sticker className="bg-white rotate-1">no fuss</Sticker>
+              <Sticker className="bg-[#ffd6c9] -rotate-1">just your PDF</Sticker>
+            </div>
+            <h1 className="relative font-display font-semibold text-6xl sm:text-7xl xl:text-[5.6rem] leading-[0.98] mt-8 tracking-tight">
+              Your resume,
+              <br />
+              but make it a{" "}
+              <span className="relative inline-block italic text-violet">
+                website.
+                <Squiggle className="absolute -bottom-3 left-0 w-full text-coral" />
               </span>
-              <div className="flex-1 min-w-0 bg-ink text-white rounded-2xl shadow-card p-4 rotate-[2deg]">
-                <div className="flex items-center gap-2 text-sm font-bold">
-                  <LayoutTemplate size={16} className="text-coral" /> your.portfolio
-                </div>
-                <p className="font-display text-xl mt-2.5 leading-tight">Alex Sharma</p>
-                <p className="text-white/60 text-xs">Full Stack Developer</p>
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {["React", "FastAPI", "SQL"].map((s) => (
-                    <span key={s} className="text-[11px] font-semibold bg-white/10 rounded-full px-2 py-0.5">{s}</span>
-                  ))}
-                </div>
+              <DoodleStar className="absolute -top-6 right-4 w-10 text-amber-400 rotate-12 hidden sm:block" />
+            </h1>
+            <p className="text-muted text-xl mt-8 max-w-xl leading-relaxed">
+              Drop in a PDF. Portify reads every section — bold headings,
+              sidebar layouts, even the links hiding behind a § — and hands
+              you a portfolio you can share in a minute.
+            </p>
+            <div className="mt-9 flex items-end gap-5">
+              <DoodlePerson className="w-40 text-ink shrink-0" />
+              <div className="pb-3">
+                <p className="font-display italic text-lg leading-snug">
+                  you, sipping coffee…
+                  <br />
+                  <span className="text-muted">while Portify does the boring bit</span>
+                </p>
+                <DoodleArrow className="w-14 text-coral mt-2 rotate-6" />
               </div>
             </div>
           </motion.div>
 
-          <motion.div
-            id="upload"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.12 }}
-            className="scroll-mt-28"
-          >
-            <UploadCard onSubmit={onSubmit} serverError={serverError} />
+          <motion.div id="upload" className="relative scroll-mt-28"
+            initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.12 }}>
+            <Sticker className="absolute -top-4 -left-2 z-10 bg-coral text-white -rotate-6">
+              start here ↓
+            </Sticker>
+            <div className="rotate-1">
+              <UploadCard onSubmit={onSubmit} serverError={serverError} />
+            </div>
+            <p className="mt-4 text-sm text-muted flex items-center gap-2">
+              <FileText size={15} className="text-violet" />
+              Text-based PDFs up to 5 MB. Processed in memory, never stored.
+            </p>
           </motion.div>
         </div>
       </section>
 
-
       {/* Marquee */}
-      <section aria-hidden className="overflow-hidden border-y border-line bg-ink py-3.5 -rotate-1 scale-[1.02]">
-        <div className="marquee-track flex w-max gap-8 whitespace-nowrap text-white font-display text-lg">
+      <section aria-hidden className="overflow-hidden border-y-2 border-ink bg-[#ffe45e] py-3 -rotate-1 scale-[1.02]">
+        <div className="marquee-track flex w-max gap-8 whitespace-nowrap font-display text-lg font-semibold">
           {[0, 1].map((copy) => (
             <span key={copy} className="flex gap-8">
               {["Projects", "Experience", "Skills with logos", "Certifications",
@@ -124,149 +155,122 @@ export default function Landing({ onSubmit, serverError }: Props) {
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 scroll-mt-24">
+      {/* Why — numbered editorial rows */}
+      <section id="why" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-24">
         <motion.div {...fadeUp}>
-          <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">How it works</p>
-          <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">Three steps. No forms.</h2>
-        </motion.div>
-        <div className="grid md:grid-cols-3 gap-5 mt-10">
-          {[
-            [FileText, "1 · Upload your PDF", "Drop in the resume you already have. Text-based PDFs up to 5 MB, single or multi-page."],
-            [Wand2, "2 · Portify reads it", "The backend extracts your details and organises them into sections — nothing is invented, missing sections are simply skipped."],
-            [LayoutTemplate, "3 · Get your portfolio", "Preview it on desktop and mobile, open it full-screen, or download a standalone ZIP you can host anywhere."],
-          ].map(([Icon, title, body]) => {
-            const StepIcon = Icon as typeof FileText;
-            return (
-              <motion.article key={title as string} {...fadeUp} className="bg-white border border-line rounded-3xl p-7 shadow-card">
-                <span className="grid place-items-center w-12 h-12 rounded-2xl bg-violet-soft text-violet">
-                  <StepIcon size={22} />
-                </span>
-                <h3 className="font-bold text-lg mt-5">{title as string}</h3>
-                <p className="text-muted mt-2 leading-relaxed">{body as string}</p>
-              </motion.article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" className="bg-ink text-white scroll-mt-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-          <motion.div {...fadeUp}>
-            <p className="text-coral font-bold uppercase tracking-[0.16em] text-xs">Why Portify</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">Built to make you look hired.</h2>
-          </motion.div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-10">
-            {[
-              [Zap, "Seconds, not hours", "Deterministic parsing on the backend — no API keys, no waiting on an LLM."],
-              [Briefcase, "Every section, organised", "Experience timeline, projects with tech tags, skills, education, certifications and achievements."],
-              [ShieldCheck, "Honest by design", "Only what your resume says. Scanned or locked PDFs get a clear explanation, never fabricated content."],
-              [GraduationCap, "Interview-ready", "Clean architecture, typed APIs and a downloadable site you can explain line by line."],
-            ].map(([Icon, title, body]) => {
-              const FeatureIcon = Icon as typeof Zap;
-              return (
-                <motion.article key={title as string} {...fadeUp} className="rounded-3xl bg-white/5 border border-white/10 p-6">
-                  <FeatureIcon size={24} className="text-coral" />
-                  <h3 className="font-bold mt-4">{title as string}</h3>
-                  <p className="text-white/60 text-sm mt-2 leading-relaxed">{body as string}</p>
-                </motion.article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Example */}
-      <section id="example" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 scroll-mt-24">
-        <div className="grid lg:grid-cols-[1fr_1.2fr] gap-10 items-center">
-          <motion.div {...fadeUp}>
-            <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Example output</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
-              From one page of text to a personal brand.
-            </h2>
-            <p className="text-muted text-lg mt-5 leading-relaxed">
-              This preview was generated from the synthetic sample resume included
-              in the project (<span className="font-semibold text-ink">sample-resume/</span>).
-              Try it yourself — upload that file and watch the same portfolio appear.
-            </p>
-            <a href="#upload" className="inline-flex items-center gap-2 mt-7 rounded-full bg-ink text-white font-bold px-6 py-3.5 hover:bg-violet hover:shadow-lift transition">
-              Try it with your resume <ArrowRight size={18} />
-            </a>
-          </motion.div>
-          <motion.div {...fadeUp} className="rounded-[1.6rem] border border-line bg-white shadow-card overflow-hidden">
-            <div className="flex items-center gap-2 px-4 py-3 border-b border-line bg-cream/70">
-              <span className="w-3 h-3 rounded-full bg-[#FF5F57]" />
-              <span className="w-3 h-3 rounded-full bg-[#FEBC2E]" />
-              <span className="w-3 h-3 rounded-full bg-[#28C840]" />
-              <span className="ml-3 text-sm text-muted">alexsharma.portfolio</span>
-            </div>
-            <div className="p-7 sm:p-9 bg-cream">
-              <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Hello, I'm</p>
-              <p className="font-display text-4xl sm:text-5xl font-semibold mt-2">Alex Sharma</p>
-              <p className="text-muted text-lg mt-2">Full Stack Developer · Bengaluru, India</p>
-              <div className="flex flex-wrap gap-2 mt-5">
-                {["Python", "TypeScript", "React", "FastAPI", "PostgreSQL"].map((s) => (
-                  <span key={s} className="bg-ink text-white text-sm font-semibold rounded-full px-3.5 py-1.5">{s}</span>
-                ))}
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4 mt-7">
-                {[
-                  ["Career Platform", "Job-matching platform with resume parsing and skill-based search."],
-                  ["Analytics Dashboard", "Real-time product analytics with custom charts and saved views."],
-                ].map(([name, desc]) => (
-                  <div key={name} className="bg-white border border-line rounded-2xl p-5 shadow-card">
-                    <p className="font-bold">{name}</p>
-                    <p className="text-muted text-sm mt-1.5 leading-relaxed">{desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-
-      {/* Templates strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
-        <motion.div {...fadeUp}>
-          <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Pick your vibe</p>
-          <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
-            Twenty looks. One upload.
+          <p className="font-display italic text-violet text-lg">so, why Portify?</p>
+          <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3 max-w-3xl leading-[1.05]">
+            For people who would rather be doing literally anything else than
+            building a website.
           </h2>
-          <p className="text-muted text-lg mt-4 max-w-2xl">
-            Minimal, corporate, terminal, bento, brutalist and more — every
-            template renders the same extracted data, recolours to your
-            palette and hides whatever your resume does not include.
-          </p>
         </motion.div>
-        <div className="flex flex-wrap gap-2.5 mt-9">
-          {["Minimal Professional", "Modern Developer", "Creative Designer",
-            "Corporate Executive", "Glassmorphism", "Swiss Minimal",
-            "Tech Startup", "Terminal Developer", "Elegant Dark",
-            "Gradient Modern", "Editorial Portfolio", "Bento Grid",
-            "Timeline Professional", "Personal Brand", "Neo-Brutalist",
-            "Minimal Light", "Creative Agency", "Modern Resume",
-            "Developer Portfolio Pro", "Premium Glass Dark"].map((name, i) => (
-            <span key={name}
-              className={`rounded-full border px-4 py-2 font-semibold text-sm transition hover:-translate-y-0.5 ${
-                i % 5 === 0 ? "bg-ink text-white border-ink"
-                : i % 5 === 1 ? "bg-violet-soft text-violet border-violet/20"
-                : "bg-white border-line"}`}>
-              {name}
-            </span>
+        <div className="mt-14 border-t-2 border-ink">
+          {[
+            ["01", "no more website builders", "Skip the drag-and-drop marathon.",
+             "No templates to fill in, no forms to retype. Upload your resume once and every section lands where it belongs — experience, projects, skills, education, certifications, achievements, links."],
+            ["02", "it actually reads it", "Reads your resume the way a recruiter would.",
+             "Bold headings, two-column layouts, dates and embedded clickable links are understood. Anything that is not in your resume simply does not appear. Nothing is ever made up."],
+            ["03", "twenty looks", "A look for every kind of person.",
+             "Quiet and classic, loud and playful, or typeset like a printed CV. Switch between twenty templates in a click and recolour them to taste."],
+            ["04", "yours to keep", "Share a link. Or take the whole website with you.",
+             "Send a private share link that carries your whole portfolio, no account needed. Or download a ZIP / single HTML file and host it anywhere, for free."],
+            ["05", "fix anything", "Change a word, see it instantly.",
+             "Edit any field, reorder entries or hide a section, and watch the preview update on desktop, tablet and phone. What you see is exactly what you download."],
+          ].map(([num, kicker, title, body]) => (
+            <motion.article key={num} {...fadeUp}
+              className="group grid md:grid-cols-[90px_1fr_1.2fr] gap-4 md:gap-8 items-baseline border-b-2 border-ink/10 py-9 px-2 transition hover:bg-white/70">
+              <span className="font-display text-5xl font-semibold text-ink/15 group-hover:text-violet transition">{num}</span>
+              <div>
+                <p className="font-display italic text-coral">{kicker}</p>
+                <h3 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{title}</h3>
+              </div>
+              <p className="text-muted text-lg leading-relaxed">{body}</p>
+            </motion.article>
+          ))}
+        </div>
+      </section>
+
+      {/* Templates */}
+      <section id="templates" className="bg-ink text-white scroll-mt-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
+          <motion.div {...fadeUp} className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="font-display italic text-coral text-lg">pick your vibe</p>
+              <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Twenty looks. One upload.</h2>
+            </div>
+            <p className="text-white/60 text-lg max-w-md">
+              Every template is responsive, gently animated and hides
+              anything your resume does not include. A few favourites:
+            </p>
+          </motion.div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-12">
+            {TEMPLATES.map(([name, desc, bg], i) => (
+              <motion.article key={name} {...fadeUp}
+                className={`${bg} text-ink rounded-3xl p-5 border-2 border-white/10 transition hover:-translate-y-1.5 hover:rotate-[-0.5deg] ${name === "Midnight" ? "!text-white" : ""}`}>
+                <div className="rounded-2xl border-2 border-current/10 bg-white/40 p-4 min-h-[118px]">
+                  <p className="font-display text-2xl font-semibold leading-none">Alex Sharma</p>
+                  <p className="text-xs opacity-60 mt-1.5">Full Stack Developer</p>
+                  <div className="flex gap-1.5 mt-4">
+                    <span className="h-2 w-14 rounded-full bg-current opacity-70" />
+                    <span className="h-2 w-9 rounded-full bg-current opacity-40" />
+                    <span className="h-2 w-11 rounded-full bg-current opacity-25" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 mt-3">
+                    <span className="h-9 rounded-xl bg-current opacity-10" />
+                    <span className="h-9 rounded-xl bg-current opacity-10" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-4">
+                  <h3 className="font-display text-xl font-semibold">{name}</h3>
+                  {i === 0 && <Sticker className="bg-coral text-white !text-[10px] rotate-2">favourite</Sticker>}
+                  <ArrowUpRight size={17} className="ml-auto opacity-50" />
+                </div>
+                <p className="text-sm opacity-70 mt-1.5 leading-relaxed">{desc}</p>
+              </motion.article>
+            ))}
+          </div>
+          <p className="text-white/50 mt-8 text-sm">
+            Plus Minimal Professional, Corporate Executive, Glassmorphism,
+            Tech Startup, Elegant Dark, Gradient Modern, Timeline, Personal
+            Brand, Minimal Light, Creative Agency, Modern Resume and more.
+          </p>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-24">
+        <motion.div {...fadeUp}>
+          <p className="font-display italic text-violet text-lg">how it works</p>
+          <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">
+            Four steps. You only do the first one.
+          </h2>
+        </motion.div>
+        <div className="grid md:grid-cols-4 gap-5 mt-12">
+          {[
+            ["1", "Drop your PDF", "Any text-based resume from Word, Google Docs, Canva or LaTeX.", "← that's you"],
+            ["2", "We read it", "Sections, dates, columns, bold headings and hidden links pulled out. Nothing invented.", ""],
+            ["3", "Pick a look", "Twenty templates, live preview on any device, every field editable.", ""],
+            ["4", "Share it", "Copy a private link or download the website to host anywhere.", ""],
+          ].map(([num, title, body, note], i) => (
+            <motion.article key={num} {...fadeUp}
+              className={`relative rounded-3xl border-2 border-ink bg-white p-6 shadow-[5px_5px_0_#1c1917] ${i % 2 ? "md:translate-y-4 rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}>
+              <span className="font-display text-5xl font-semibold text-violet">{num}</span>
+              <h3 className="font-bold text-lg mt-3">{title}</h3>
+              <p className="text-muted mt-2 leading-relaxed">{body}</p>
+              {note && <p className="font-display italic text-coral mt-3">{note}</p>}
+            </motion.article>
           ))}
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="bg-white border-y border-line">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+      <section id="faq" className="bg-white border-y-2 border-ink/10 scroll-mt-24">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
           <motion.div {...fadeUp}>
-            <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Good questions</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">Before you ask…</h2>
+            <p className="font-display italic text-violet text-lg">good questions</p>
+            <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Before you ask…</h2>
           </motion.div>
-          <div className="mt-10 divide-y divide-line">
+          <div className="mt-12 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
             {[
               ["What kind of resume works best?",
                "Any text-based PDF from Word, Google Docs, Canva or LaTeX. Single-column, two-column and sidebar layouts all work, bold headings and hidden clickable links included. Scanned images get a clear message instead of made-up content."],
@@ -279,12 +283,12 @@ export default function Landing({ onSubmit, serverError }: Props) {
               ["Does it use AI?",
                "No. Portify uses a deterministic parser, so the same resume always produces the same portfolio, and nothing is ever invented."],
             ].map(([question, answer]) => (
-              <details key={question} className="group py-5">
-                <summary className="flex cursor-pointer items-center justify-between font-bold text-lg list-none">
+              <details key={question} className="group py-6">
+                <summary className="flex cursor-pointer items-center justify-between font-display font-semibold text-xl list-none">
                   {question}
-                  <span className="text-violet transition group-open:rotate-45 text-2xl leading-none">+</span>
+                  <span className="text-violet transition group-open:rotate-45 text-3xl leading-none">+</span>
                 </summary>
-                <p className="text-muted mt-3 leading-relaxed max-w-3xl">{answer}</p>
+                <p className="text-muted mt-3 leading-relaxed max-w-3xl text-lg">{answer}</p>
               </details>
             ))}
           </div>
@@ -292,25 +296,33 @@ export default function Landing({ onSubmit, serverError }: Props) {
       </section>
 
       {/* Final CTA */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20 text-center">
+      <section className="relative max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center overflow-hidden">
+        <DoodleSparkles className="absolute left-[12%] top-10 w-16 text-violet/40 hidden md:block" />
+        <DoodleStar className="absolute right-[14%] top-16 w-10 text-amber-400 rotate-12 hidden md:block" />
         <motion.div {...fadeUp}>
-          <h2 className="font-display text-4xl sm:text-6xl font-semibold">
-            Ready when your resume is.
+          <p className="font-display italic text-coral text-xl">let's gooo</p>
+          <h2 className="relative inline-block font-display text-5xl sm:text-7xl font-semibold mt-3">
+            Ready when your{" "}
+            <span className="relative inline-block px-2">
+              resume
+              <DoodleCircle className="absolute -inset-x-2 -inset-y-3 w-[calc(100%+16px)] h-[calc(100%+24px)] text-violet/70" />
+            </span>{" "}
+            is.
           </h2>
-          <p className="text-muted text-lg mt-4">
+          <p className="text-muted text-xl mt-6">
             One upload. A portfolio you would actually be proud to send.
           </p>
           <a href="#upload"
-            className="inline-flex items-center gap-2 mt-8 rounded-full bg-violet text-white font-bold px-8 py-4 hover:shadow-lift transition">
-            Build my portfolio <ArrowRight size={18} />
+            className="inline-flex items-center gap-2 mt-9 rounded-full bg-violet text-white font-bold px-9 py-4 text-lg shadow-[4px_4px_0_#1c1917] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition">
+            Build my portfolio <ArrowRight size={19} />
           </a>
-          <p className="text-muted text-sm mt-4">
+          <p className="text-muted text-sm mt-5">
             Free, no account, nothing stored on our servers.
           </p>
         </motion.div>
       </section>
 
-      <footer className="border-t border-line">
+      <footer className="border-t-2 border-ink/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-wrap items-center gap-4">
           <Logo />
           <p className="text-muted text-sm">

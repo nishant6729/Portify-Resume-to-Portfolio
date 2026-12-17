@@ -180,8 +180,13 @@ More screenshots are in [`screenshots/`](screenshots/).
     anywhere with one file.
   - **Content editing in the studio**: name, headline and about are
     editable in the editor sidebar with instant live preview.
-  - Landing page: marquee strip, twenty-template showcase, FAQ and
-    final call-to-action.
+  - Landing page redesigned in an editorial style: warm paper with
+    dot grid, oversized serif headline with italic accent and
+    squiggle underline, sticker badges, a hand-drawn character,
+    tilted yellow marquee, numbered feature rows, template mock
+    cards on a dark section, offset step cards, FAQ and a circled
+    final call-to-action (`23-landing-editorial.png`,
+    `24-landing-why.png`, `25-landing-templates.png`).
   - Hand-drawn doodles (squiggle underlines, stars, arrows, circled
     counts) decorate the app UI — landing, extraction review and
     template gallery — as well as generated portfolios.
