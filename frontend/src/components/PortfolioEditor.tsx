@@ -9,7 +9,7 @@ import { downloadPortfolio, fetchTemplates, previewTemplate } from "../services/
 import { buildShareUrl } from "../services/share";
 import ThemeToggle from "./ThemeToggle";
 import {
-  BODY_FONTS, HEADING_FONTS, PALETTES, AVATAR_STYLES, SECTION_LABELS,
+  BODY_FONTS, HEADING_FONTS, PALETTES, AVATAR_STYLES, CHARACTER_AVATARS, SECTION_LABELS,
   defaultCustomization, type Customization,
 } from "../types/customization";
 import type { Profile, TemplateMeta } from "../types/profile";
@@ -699,14 +699,39 @@ export default function PortfolioEditor({ profile, onProfileChange, templateId, 
             {cust.hero.show_monogram && (
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
-                  Avatar style
+                  Character avatar
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {CHARACTER_AVATARS.map((c) => (
+                    <button key={c.id} type="button" title={c.name}
+                      onClick={() => patch("avatar", "hero", { avatar_style: c.id })}
+                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 transition ${
+                        (cust.hero.avatar_style ?? "char-1") === c.id
+                          ? "border-violet-500 bg-violet-50 ring-2 ring-violet-200"
+                          : "border-stone-200 hover:border-violet-300"}`}>
+                      <svg viewBox="0 0 100 100" className="h-11 w-11 rounded-[28%]" aria-hidden="true">
+                        <rect width="100" height="100" fill={c.bg} />
+                        <path d="M22 100 a28 24 0 0 1 56 0 Z" fill={c.shirt} />
+                        <rect x="45" y="66" width="10" height="12" rx="4" fill={c.skin} />
+                        <circle cx="50" cy="52" r="18" fill={c.skin} />
+                        <path d="M32 50 a18 18 0 0 1 36 0 Z" fill={c.hair} />
+                        <circle cx="43" cy="53" r="2" fill="#26221f" />
+                        <circle cx="57" cy="53" r="2" fill="#26221f" />
+                        <path d="M44 61 q6 5 12 0" fill="none" stroke="#26221f" strokeWidth="2.4" strokeLinecap="round" />
+                      </svg>
+                      <span className="text-[10px] font-semibold text-stone-600">{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Initials style
                 </p>
                 <div className="grid grid-cols-4 gap-2">
                   {AVATAR_STYLES.map((style) => (
                     <button key={style.id} type="button" title={style.name}
                       onClick={() => patch("avatar", "hero", { avatar_style: style.id })}
                       className={`flex flex-col items-center gap-1 rounded-xl border p-2 transition ${
-                        (cust.hero.avatar_style ?? "gradient") === style.id
+                        (cust.hero.avatar_style ?? "char-1") === style.id
                           ? "border-violet-500 bg-violet-50 ring-2 ring-violet-200"
                           : "border-stone-200 hover:border-violet-300"}`}>
                       <span className="grid h-10 w-10 place-items-center text-sm font-extrabold"

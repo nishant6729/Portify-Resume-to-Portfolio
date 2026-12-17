@@ -147,11 +147,72 @@ AVATAR_STYLES = {
 }
 
 
+# Illustrated character avatars: (bg, skin, hair, shirt, hair_style, accessory)
+CHARACTER_AVATARS = {
+    "char-1": ("#ffe8d6", "#f2c29b", "#2b2118", "#6c4cf1", "short", "none"),
+    "char-2": ("#dbeafe", "#c68642", "#171310", "#0ea5e9", "curly", "glasses"),
+    "char-3": ("#fce7f3", "#f6d7b8", "#5b3a1e", "#ec4899", "long", "none"),
+    "char-4": ("#dcfce7", "#8d5524", "#0f0d0b", "#16a34a", "short", "cap"),
+    "char-5": ("#ede9fe", "#f2c29b", "#3b2f2f", "#f59e0b", "bun", "glasses"),
+    "char-6": ("#fee2e2", "#e0ac69", "#1f2937", "#ef4444", "spiky", "headphones"),
+    "char-7": ("#fef9c3", "#c68642", "#402a12", "#0891b2", "long", "none"),
+    "char-8": ("#e0e7ff", "#f6d7b8", "#111827", "#111827", "curly", "headphones"),
+}
+
+
+def _character_svg(style: str) -> str:
+    bg, skin, hair, shirt, hair_style, accessory = CHARACTER_AVATARS[style]
+    hair_svg = {
+        "short": f'<path d="M32 50 a18 18 0 0 1 36 0 Z" fill="{hair}"/>',
+        "curly": "".join(
+            f'<circle cx="{cx}" cy="{cy}" r="8" fill="{hair}"/>'
+            for cx, cy in [(36, 36), (46, 30), (57, 30), (66, 37), (40, 42), (62, 42)]),
+        "long": (f'<path d="M30 78 V46 a20 20 0 0 1 40 0 V78 h-9 V48 a11 11 0 0 0 -22 0 V78 Z" fill="{hair}"/>'),
+        "bun": (f'<circle cx="50" cy="24" r="8" fill="{hair}"/>'
+                f'<path d="M32 50 a18 18 0 0 1 36 0 Z" fill="{hair}"/>'),
+        "spiky": f'<path d="M33 44 l4 -14 l6 9 l5 -13 l6 11 l6 -10 l4 12 l4 -6 l0 11 a18 14 0 0 0 -35 0 Z" fill="{hair}"/>',
+    }[hair_style]
+    accessory_svg = {
+        "none": "",
+        "glasses": ('<g fill="none" stroke="#1f2937" stroke-width="2.4">'
+                    '<circle cx="42" cy="52" r="6.5"/><circle cx="58" cy="52" r="6.5"/>'
+                    '<path d="M48.5 52 h3"/></g>'),
+        "cap": (f'<path d="M31 40 a19 15 0 0 1 38 0 Z" fill="{shirt}"/>'
+                f'<path d="M28 42 h44 a3 3 0 0 1 -3 4 H31 a3 3 0 0 1 -3 -4 Z" fill="{shirt}"/>'),
+        "headphones": ('<path d="M31 54 a19 19 0 0 1 38 0" fill="none" stroke="#1f2937" stroke-width="4"/>'
+                       '<rect x="27" y="50" width="8" height="14" rx="3.5" fill="#1f2937"/>'
+                       '<rect x="65" y="50" width="8" height="14" rx="3.5" fill="#1f2937"/>'),
+    }[accessory]
+    return (
+        '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">'
+        f'<rect width="100" height="100" fill="{bg}"/>'
+        f'<circle cx="82" cy="18" r="3" fill="{shirt}" opacity=".5"/>'
+        f'<circle cx="16" cy="28" r="2.4" fill="{shirt}" opacity=".5"/>'
+        f'<path d="M22 100 a28 24 0 0 1 56 0 Z" fill="{shirt}"/>'
+        f'<path d="M42 82 h16 l-8 9 Z" fill="{skin}"/>'
+        f'<rect x="45" y="66" width="10" height="12" rx="4" fill="{skin}"/>'
+        f'<circle cx="50" cy="52" r="18" fill="{skin}"/>'
+        f'{hair_svg}'
+        '<circle cx="43" cy="53" r="2" fill="#26221f"/>'
+        '<circle cx="57" cy="53" r="2" fill="#26221f"/>'
+        '<path d="M44 61 q6 5 12 0" fill="none" stroke="#26221f" '
+        'stroke-width="2.4" stroke-linecap="round"/>'
+        '<circle cx="37" cy="59" r="3" fill="#f9a8a8" opacity=".65"/>'
+        '<circle cx="63" cy="59" r="3" fill="#f9a8a8" opacity=".65"/>'
+        f'{accessory_svg}</svg>')
+
+
+
 def _avatar_html(profile: Profile, cust: Customization) -> str:
     if not cust.hero.show_monogram:
         return ""
-    style = cust.hero.avatar_style or "gradient"
+    style = cust.hero.avatar_style or "char-1"
     initials = esc(_initials(profile.name))
+    if style in CHARACTER_AVATARS:
+        return (f'<div class="monogram avatar character" aria-hidden="true" '
+                f'style="border-radius:28%;overflow:hidden;padding:0;'
+                f'width:250px;height:250px;max-width:60vw">'
+                f'{_character_svg(style)}</div>')
     if style == "monogram" or style not in AVATAR_STYLES:
         return f'<div class="monogram" aria-hidden="true">{initials}</div>'
     background, color, radius = AVATAR_STYLES[style]

@@ -101,7 +101,7 @@ export function defaultCustomization(): Customization {
     background: { type: "solid", shapes: true, hover: true, animation: "subtle" },
     sections: { hidden: [], order: [...DEFAULT_ORDER], titles: {} },
     hero: {
-      layout: "split", alignment: "left", show_monogram: true, avatar_style: "gradient",
+      layout: "split", alignment: "left", show_monogram: true, avatar_style: "char-1",
       heading_scale: 1, show_cta: true, show_socials: true,
     },
     nav: { position: "top", style: "default", sticky: true, show_name: true, background: null },
@@ -165,6 +165,17 @@ export const PALETTES: Palette[] = [
   palette("Warm Beige", "#b45309", "#78350f", "#84cc16", "#faf6ef", "#44403c", "#292524", "#fffdf8", "#e7ddcb", "#b45309"),
   palette("Cyber Neon", "#22d3ee", "#0f172a", "#e879f9", "#050816", "#dbeafe", "#ffffff", "#0b1226", "#1e3a5f", "#0891b2"),
   palette("Forest Green", "#166534", "#052e16", "#eab308", "#f3f7f0", "#1a2e1f", "#052e16", "#ffffff", "#d3e4d0", "#166534"),
+];
+
+export const CHARACTER_AVATARS: { id: string; name: string; bg: string; skin: string; hair: string; shirt: string }[] = [
+  { id: "char-1", name: "Creator", bg: "#ffe8d6", skin: "#f2c29b", hair: "#2b2118", shirt: "#6c4cf1" },
+  { id: "char-2", name: "Thinker", bg: "#dbeafe", skin: "#c68642", hair: "#171310", shirt: "#0ea5e9" },
+  { id: "char-3", name: "Designer", bg: "#fce7f3", skin: "#f6d7b8", hair: "#5b3a1e", shirt: "#ec4899" },
+  { id: "char-4", name: "Hustler", bg: "#dcfce7", skin: "#8d5524", hair: "#0f0d0b", shirt: "#16a34a" },
+  { id: "char-5", name: "Scholar", bg: "#ede9fe", skin: "#f2c29b", hair: "#3b2f2f", shirt: "#f59e0b" },
+  { id: "char-6", name: "Coder", bg: "#fee2e2", skin: "#e0ac69", hair: "#1f2937", shirt: "#ef4444" },
+  { id: "char-7", name: "Storyteller", bg: "#fef9c3", skin: "#c68642", hair: "#402a12", shirt: "#0891b2" },
+  { id: "char-8", name: "Listener", bg: "#e0e7ff", skin: "#f6d7b8", hair: "#111827", shirt: "#111827" },
 ];
 
 export const AVATAR_STYLES: { id: string; name: string; background: string; color: string; radius: string }[] = [

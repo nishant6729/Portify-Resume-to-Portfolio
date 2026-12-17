@@ -210,7 +210,7 @@ class HeroCustomization(BaseModel):
     layout: str = "split"  # split | centered | minimal
     alignment: str = "left"  # left | center
     show_monogram: bool = True
-    avatar_style: str = "gradient"  # monogram | gradient | ring | blob |
+    avatar_style: str = "char-1"  # monogram | gradient | ring | blob |
     # sunset | ocean | forest | mono | neon | peach | royal | minimal
     heading_scale: float = 1.0
     show_cta: bool = True
