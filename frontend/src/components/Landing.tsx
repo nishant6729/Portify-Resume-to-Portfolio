@@ -2,7 +2,8 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, FileText } from "lucide-react";
 import Logo from "./Logo";
 import UploadCard from "./UploadCard";
-import { DoodleArrow, DoodleCircle, DoodleSparkles, DoodleStar, Squiggle } from "./Doodles";
+import { DoodleArrow, DoodleCheck, DoodleCircle, DoodleHeart, DoodlePlane, DoodleSparkles, DoodleSpiral, DoodleStar, Squiggle } from "./Doodles";
+import ThemeToggle from "./ThemeToggle";
 
 interface Props {
   onSubmit: (file: File) => void;
@@ -57,7 +58,7 @@ const TEMPLATES: [string, string, string][] = [
 
 export default function Landing({ onSubmit, serverError }: Props) {
   return (
-    <div id="top" className="overflow-x-clip bg-[#faf6ee]">
+    <div id="top" className="landing-root overflow-x-clip bg-[#faf6ee]">
       <header className="sticky top-0 z-40 bg-[#faf6ee]/90 backdrop-blur border-b-2 border-ink/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center gap-6">
           <Logo />
@@ -67,8 +68,9 @@ export default function Landing({ onSubmit, serverError }: Props) {
             <a className="hover:text-violet" href="#how">How it works</a>
             <a className="hover:text-violet" href="#faq">FAQ</a>
           </nav>
+          <span className="ml-auto"><ThemeToggle /></span>
           <a href="#upload"
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm shadow-[3px_3px_0_#6c4cf1] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition">
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink text-white font-bold px-5 py-2.5 text-sm shadow-[3px_3px_0_#6c4cf1] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition">
             Upload resume <ArrowRight size={16} />
           </a>
         </div>
@@ -116,7 +118,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
                   <br />
                   <span className="text-muted">while Portify does the boring bit</span>
                 </p>
-                <DoodleArrow className="w-14 text-coral mt-2 rotate-6" />
+                <DoodleArrow className="w-20 text-coral mt-2 hidden lg:block -rotate-[38deg]" />
               </div>
             </div>
           </motion.div>
@@ -158,7 +160,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
       {/* Why — numbered editorial rows */}
       <section id="why" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-24">
         <motion.div {...fadeUp}>
-          <p className="font-display italic text-violet text-lg">so, why Portify?</p>
+          <p className="font-display italic text-violet text-lg">so, why Portify? <DoodleSpiral className="inline-block w-7 text-coral align-middle ml-1" /></p>
           <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3 max-w-3xl leading-[1.05]">
             For people who would rather be doing literally anything else than
             building a website.
@@ -195,7 +197,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
           <motion.div {...fadeUp} className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="font-display italic text-coral text-lg">pick your vibe</p>
+              <p className="font-display italic text-coral text-lg">pick your vibe <DoodleHeart className="inline-block w-6 text-coral align-middle ml-1 -rotate-6" /></p>
               <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Twenty looks. One upload.</h2>
             </div>
             <p className="text-white/60 text-lg max-w-md">
@@ -240,7 +242,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
       {/* How it works */}
       <section id="how" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-24">
         <motion.div {...fadeUp}>
-          <p className="font-display italic text-violet text-lg">how it works</p>
+          <p className="font-display italic text-violet text-lg">how it works <DoodleCheck className="inline-block w-6 text-emerald-500 align-middle ml-1" /></p>
           <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">
             Four steps. You only do the first one.
           </h2>
@@ -267,7 +269,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
       <section id="faq" className="bg-white border-y-2 border-ink/10 scroll-mt-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-20">
           <motion.div {...fadeUp}>
-            <p className="font-display italic text-violet text-lg">good questions</p>
+            <p className="font-display italic text-violet text-lg">good questions <DoodleSparkles className="inline-block w-9 text-violet/60 align-middle ml-1" /></p>
             <h2 className="font-display text-4xl sm:text-6xl font-semibold mt-3">Before you ask…</h2>
           </motion.div>
           <div className="mt-12 divide-y-2 divide-ink/10 border-y-2 border-ink/10">
@@ -299,6 +301,7 @@ export default function Landing({ onSubmit, serverError }: Props) {
       <section className="relative max-w-7xl mx-auto px-4 sm:px-6 py-24 text-center overflow-hidden">
         <DoodleSparkles className="absolute left-[12%] top-10 w-16 text-violet/40 hidden md:block" />
         <DoodleStar className="absolute right-[14%] top-16 w-10 text-amber-400 rotate-12 hidden md:block" />
+        <DoodlePlane className="absolute right-[10%] bottom-14 w-16 text-coral/70 hidden md:block" />
         <motion.div {...fadeUp}>
           <p className="font-display italic text-coral text-xl">let's gooo</p>
           <h2 className="relative inline-block font-display text-5xl sm:text-7xl font-semibold mt-3">

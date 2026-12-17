@@ -27,3 +27,28 @@ body {
 .marquee-track:hover {
   animation-play-state: paused;
 }
+
+/* ---- Dark theme (whole app) ---- */
+.dark body { background: #14121f; color: #f5f1e8; }
+.dark .landing-root { background: #14121f !important; color: #f5f1e8; }
+.dark .bg-white { background-color: #1e1b2e !important; }
+.dark .bg-cream { background-color: #14121f !important; }
+.dark .bg-cream\/90 { background-color: rgba(20,18,31,.92) !important; }
+.dark .bg-\[\#faf6ee\] { background-color: #14121f !important; }
+.dark .bg-\[\#faf6ee\]\/90 { background-color: rgba(20,18,31,.92) !important; }
+.dark .text-ink { color: #f5f1e8 !important; }
+.dark .text-muted { color: #a79fc0 !important; }
+.dark .border-line { border-color: #332e4a !important; }
+.dark .border-ink { border-color: #f5f1e8 !important; }
+.dark .border-ink\/10 { border-color: rgba(245,241,232,.14) !important; }
+.dark .border-ink\/15 { border-color: rgba(245,241,232,.2) !important; }
+.dark .bg-violet-soft { background-color: #2a2350 !important; }
+.dark input, .dark textarea, .dark select {
+  background-color: #1e1b2e; color: #f5f1e8;
+}
+.dark .bg-stone-50 { background-color: #17142a !important; }
+.dark .bg-stone-100 { background-color: #1e1b2e !important; }
+.dark .text-stone-700, .dark .text-stone-800 { color: #e8e2f5 !important; }
+.dark .text-stone-500, .dark .text-stone-600 { color: #a79fc0 !important; }
+.dark .border-stone-200, .dark .border-stone-300 { border-color: #332e4a !important; }
+.dark .divide-ink\/10 > * + * { border-color: rgba(245,241,232,.14) !important; }

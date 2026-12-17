@@ -7,6 +7,7 @@ import {
 import Logo from "./Logo";
 import { downloadPortfolio, fetchTemplates, previewTemplate } from "../services/api";
 import { buildShareUrl } from "../services/share";
+import ThemeToggle from "./ThemeToggle";
 import {
   BODY_FONTS, HEADING_FONTS, PALETTES, AVATAR_STYLES, SECTION_LABELS,
   defaultCustomization, type Customization,
@@ -352,6 +353,7 @@ export default function PortfolioEditor({ profile, onProfileChange, templateId, 
         <button type="button" onClick={openFull} className={iconBtn} aria-label="Open full page">
           <ExternalLink size={16} />
         </button>
+        <ThemeToggle />
         <button type="button" onClick={copyShareLink}
           className="flex h-9 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:border-violet-400">
           {shared ? <Check size={15} className="text-emerald-600" /> : <ExternalLink size={15} />}
@@ -400,9 +402,140 @@ export default function PortfolioEditor({ profile, onProfileChange, templateId, 
                   placeholder="A short summary about you"
                   onChange={(e) => onProfileChange?.({ ...profile, summary: e.target.value })} />
               </div>
+              <div className="border-t border-stone-200 pt-3">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Skills ({profile.skills.length})
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {profile.skills.map((skill) => (
+                    <span key={skill} className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                      {skill}
+                      <button type="button" aria-label={`Remove ${skill}`}
+                        className="text-violet-400 hover:text-red-600"
+                        onClick={() => onProfileChange?.({
+                          ...profile,
+                          skills: profile.skills.filter((x) => x !== skill),
+                          skill_groups: profile.skill_groups.map((g) => ({
+                            ...g, skills: g.skills.filter((x) => x !== skill) })),
+                        })}>×</button>
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <input id="new-skill" placeholder="Add a skill, e.g. Docker"
+                    className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter") return;
+                      const value = (e.target as HTMLInputElement).value.trim();
+                      if (!value || profile.skills.includes(value)) return;
+                      (e.target as HTMLInputElement).value = "";
+                      const groups = profile.skill_groups.length
+                        ? profile.skill_groups.map((g, i) => i === 0
+                            ? { ...g, skills: [...g.skills, value] } : g)
+                        : [{ category: "Skills", skills: [value] }];
+                      onProfileChange?.({ ...profile,
+                        skills: [...profile.skills, value], skill_groups: groups });
+                    }} />
+                </div>
+                <p className="mt-1 text-xs text-stone-500">Press Enter to add. × removes.</p>
+              </div>
+
+              <div className="border-t border-stone-200 pt-3">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Projects ({profile.projects.length})
+                </label>
+                <div className="space-y-2">
+                  {profile.projects.map((project, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <input value={project.name} aria-label="Project name"
+                        className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
+                        onChange={(e) => onProfileChange?.({ ...profile,
+                          projects: profile.projects.map((x, j) => j === i
+                            ? { ...x, name: e.target.value } : x) })} />
+                      <button type="button" aria-label={`Remove ${project.name}`}
+                        className="shrink-0 rounded-lg border border-stone-300 px-2.5 py-2 text-sm text-stone-500 hover:border-red-300 hover:text-red-600"
+                        onClick={() => onProfileChange?.({ ...profile,
+                          projects: profile.projects.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button"
+                    className="w-full rounded-lg border border-dashed border-violet-300 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+                    onClick={() => onProfileChange?.({ ...profile,
+                      projects: [...profile.projects, {
+                        name: "New Project", description: "", bullets: [],
+                        technologies: [], link: "", github_url: "",
+                        live_url: "", additional_links: [], period: "",
+                      }] })}>
+                    + Add project
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-stone-200 pt-3">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Experience ({profile.experience.length})
+                </label>
+                <div className="space-y-2">
+                  {profile.experience.map((job, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate rounded-lg bg-stone-50 px-3 py-2 text-sm">
+                        {job.role}{job.company ? ` · ${job.company}` : ""}
+                      </span>
+                      <button type="button" aria-label={`Remove ${job.role}`}
+                        className="shrink-0 rounded-lg border border-stone-300 px-2.5 py-2 text-sm text-stone-500 hover:border-red-300 hover:text-red-600"
+                        onClick={() => onProfileChange?.({ ...profile,
+                          experience: profile.experience.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button"
+                    className="w-full rounded-lg border border-dashed border-violet-300 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+                    onClick={() => onProfileChange?.({ ...profile,
+                      experience: [...profile.experience, {
+                        role: "New Role", company: "", period: "",
+                        location: "", employment_type: "",
+                        certificate_url: "", description: [],
+                      }] })}>
+                    + Add experience
+                  </button>
+                </div>
+              </div>
+
+              <div className="border-t border-stone-200 pt-3">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500">
+                  Certifications ({profile.certifications.length})
+                </label>
+                <div className="space-y-2">
+                  {profile.certifications.map((cert, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate rounded-lg bg-stone-50 px-3 py-2 text-sm">
+                        {cert.name}
+                      </span>
+                      <button type="button" aria-label={`Remove ${cert.name}`}
+                        className="shrink-0 rounded-lg border border-stone-300 px-2.5 py-2 text-sm text-stone-500 hover:border-red-300 hover:text-red-600"
+                        onClick={() => onProfileChange?.({ ...profile,
+                          certifications: profile.certifications.filter((_, j) => j !== i) })}>
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button"
+                    className="w-full rounded-lg border border-dashed border-violet-300 px-3 py-2 text-sm font-semibold text-violet-700 hover:bg-violet-50"
+                    onClick={() => onProfileChange?.({ ...profile,
+                      certifications: [...profile.certifications, {
+                        name: "New Certification", issuer: "", date: "",
+                        credential_id: "", url: "",
+                      }] })}>
+                    + Add certification
+                  </button>
+                </div>
+              </div>
               <p className="text-xs text-stone-500">
-                Edits update the preview instantly. Project and certificate
-                links can be corrected on the extraction preview screen.
+                Edits update the preview instantly. Links can be corrected
+                on the extraction preview screen.
               </p>
             </div>
           </Category>

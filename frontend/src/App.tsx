@@ -6,6 +6,7 @@ import ProcessingOverlay, { type Phase } from "./components/ProcessingOverlay";
 import TemplateGallery from "./components/TemplateGallery";
 import { uploadResume } from "./services/api";
 import { readSharePayload } from "./services/share";
+import { applyStoredTheme } from "./components/ThemeToggle";
 import type { Profile } from "./types/profile";
 
 const DEFAULT_TEMPLATE = "gradient-modern";
@@ -30,6 +31,7 @@ function loadSession(): Session | null {
 }
 
 export default function App() {
+  useEffect(() => { applyStoredTheme(); }, []);
   const [shared] = useState(() => {
     const payload = readSharePayload();
     if (payload?.customization) {

@@ -179,7 +179,15 @@ More screenshots are in [`screenshots/`](screenshots/).
   - **Single-file HTML export** alongside the ZIP, for hosting
     anywhere with one file.
   - **Content editing in the studio**: name, headline and about are
-    editable in the editor sidebar with instant live preview.
+    editable in the editor sidebar with instant live preview, and
+    skills, projects, experience and certifications can be added or
+    removed right there (`28-editor-content-edit.png`).
+  - **Light / dark theme** toggle in the top bar (landing and
+    editor), persisted across visits (`27-landing-dark.png`).
+  - Doodle alignment fixes (circled word, arrow direction) and more
+    hand-drawn doodles — spiral, heart, check, paper plane — placed
+    through the landing page (`26-cta-circle-fixed.png`,
+    `29-hero-arrow.png`).
   - Landing page redesigned in an editorial style: warm paper with
     dot grid, oversized serif headline with italic accent and
     squiggle underline, sticker badges, a hand-drawn character,
