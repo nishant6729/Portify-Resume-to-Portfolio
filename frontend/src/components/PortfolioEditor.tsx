@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Logo from "./Logo";
 import { downloadPortfolio, fetchTemplates, previewTemplate } from "../services/api";
+import { buildShareUrl } from "../services/share";
 import {
   BODY_FONTS, HEADING_FONTS, PALETTES, AVATAR_STYLES, SECTION_LABELS,
   defaultCustomization, type Customization,
@@ -14,6 +15,7 @@ import type { Profile, TemplateMeta } from "../types/profile";
 
 interface Props {
   profile: Profile;
+  onProfileChange?: (profile: Profile) => void;
   templateId: string;
   onChangeTemplate: () => void;
   onStartOver: () => void;
@@ -140,7 +142,7 @@ const opts = (...pairs: [string, string][]) =>
 
 /* ---------- editor ---------- */
 
-export default function PortfolioEditor({ profile, templateId, onChangeTemplate, onStartOver }: Props) {
+export default function PortfolioEditor({ profile, onProfileChange, templateId, onChangeTemplate, onStartOver }: Props) {
   const [cust, setCust] = useState<Customization>(() => loadSaved(templateId));
   const [html, setHtml] = useState("");
   const [device, setDevice] = useState<Device>("desktop");
@@ -217,6 +219,31 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
     setHistoryTick((t) => t + 1);
   };
 
+  const [shared, setShared] = useState(false);
+  const copyShareLink = async () => {
+    const url = buildShareUrl({ profile, templateId, customization: cust });
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      setTimeout(() => setShared(false), 2500);
+    } catch {
+      window.prompt("Copy your share link:", url);
+    }
+  };
+  const downloadHtml = async () => {
+    try {
+      const html = await previewTemplate(profile, templateId, cust);
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "portfolio.html";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Download failed.");
+    }
+  };
   const download = async () => {
     setDownloading(true);
     setError("");
@@ -325,6 +352,15 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
         <button type="button" onClick={openFull} className={iconBtn} aria-label="Open full page">
           <ExternalLink size={16} />
         </button>
+        <button type="button" onClick={copyShareLink}
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:border-violet-400">
+          {shared ? <Check size={15} className="text-emerald-600" /> : <ExternalLink size={15} />}
+          {shared ? "Link copied" : "Share link"}
+        </button>
+        <button type="button" onClick={downloadHtml}
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 text-sm font-semibold text-stone-700 hover:border-violet-400">
+          <Download size={15} /> HTML
+        </button>
         <button type="button" onClick={download} disabled={downloading}
           className="flex h-9 items-center gap-1.5 rounded-lg bg-violet-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-50">
           <Download size={15} /> {downloading ? "Preparing…" : "Download"}
@@ -341,7 +377,36 @@ export default function PortfolioEditor({ profile, templateId, onChangeTemplate,
       <div className="flex min-h-0 flex-1">
         {/* Left customization sidebar */}
         <aside className={`${sidebarOpen ? "flex" : "hidden"} w-[300px] shrink-0 flex-col overflow-y-auto border-r border-stone-200 bg-white max-md:absolute max-md:z-30 max-md:h-full max-md:shadow-2xl`}>
-          <Category title="Theme & Colors" defaultOpen>
+          <Category title="Content" defaultOpen>
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">Name</label>
+                <input className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
+                  value={profile.name}
+                  onChange={(e) => onProfileChange?.({ ...profile, name: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">Headline</label>
+                <input className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
+                  value={profile.headline}
+                  placeholder="e.g. Full-Stack Developer"
+                  onChange={(e) => onProfileChange?.({ ...profile, headline: e.target.value })} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500">About</label>
+                <textarea rows={4}
+                  className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-violet-500 focus:outline-none"
+                  value={profile.summary}
+                  placeholder="A short summary about you"
+                  onChange={(e) => onProfileChange?.({ ...profile, summary: e.target.value })} />
+              </div>
+              <p className="text-xs text-stone-500">
+                Edits update the preview instantly. Project and certificate
+                links can be corrected on the extraction preview screen.
+              </p>
+            </div>
+          </Category>
+          <Category title="Theme & Colors">
             <div className="grid grid-cols-2 gap-2">
               {PALETTES.map((p) => (
                 <button key={p.name} type="button"

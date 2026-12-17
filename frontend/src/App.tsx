@@ -5,6 +5,7 @@ import ReviewScreen from "./components/ReviewScreen";
 import ProcessingOverlay, { type Phase } from "./components/ProcessingOverlay";
 import TemplateGallery from "./components/TemplateGallery";
 import { uploadResume } from "./services/api";
+import { readSharePayload } from "./services/share";
 import type { Profile } from "./types/profile";
 
 const DEFAULT_TEMPLATE = "gradient-modern";
@@ -29,7 +30,20 @@ function loadSession(): Session | null {
 }
 
 export default function App() {
-  const [session] = useState<Session | null>(loadSession);
+  const [shared] = useState(() => {
+    const payload = readSharePayload();
+    if (payload?.customization) {
+      localStorage.setItem(
+        `portify-customization-${payload.templateId}`,
+        JSON.stringify(payload.customization));
+    }
+    return payload;
+  });
+  const [session] = useState<Session | null>(() =>
+    shared
+      ? { profile: shared.profile, templateId: shared.templateId,
+          screen: "editor" as Screen }
+      : loadSession());
   const [screen, setScreen] = useState<Screen>(session?.screen ?? "landing");
   const [profile, setProfile] = useState<Profile | null>(session?.profile ?? null);
   const [selectedTemplate, setSelectedTemplate] = useState(
@@ -99,6 +113,7 @@ export default function App() {
       ) : screen === "editor" && profile ? (
         <PortfolioEditor
           profile={profile}
+          onProfileChange={setProfile}
           templateId={selectedTemplate}
           onStartOver={startOver}
           onChangeTemplate={() => {

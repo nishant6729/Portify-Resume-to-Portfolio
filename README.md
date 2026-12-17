@@ -172,6 +172,16 @@ More screenshots are in [`screenshots/`](screenshots/).
   - The hero monogram is now an avatar with 12 selectable styles
     (Gradient, Ring, Blob, Sunset, Ocean, Forest, Mono, Neon, Peach,
     Royal, Minimal, Classic) in the editor's Hero section.
+  - **Shareable links**: the editor copies a private link carrying the
+    whole portfolio (profile + template + customization) in the URL
+    hash — no account, nothing stored server-side. Opening it lands
+    straight in the portfolio.
+  - **Single-file HTML export** alongside the ZIP, for hosting
+    anywhere with one file.
+  - **Content editing in the studio**: name, headline and about are
+    editable in the editor sidebar with instant live preview.
+  - Landing page: marquee strip, twenty-template showcase, FAQ and
+    final call-to-action.
   - Hand-drawn doodles (squiggle underlines, stars, arrows, circled
     counts) decorate the app UI — landing, extraction review and
     template gallery — as well as generated portfolios.
@@ -519,6 +529,10 @@ buttons (`19-landing-doodles.png`, `20-editor-realistic-resume.png`).
   achievements): 3 projects separated with correct repositories,
   3 View Certificate buttons, zero unassigned links, avatar picker
   in the editor (`21-avatar-picker.png`).
+- Brush-up verified end-to-end: new landing sections, content edit
+  reflecting live in preview, and a share link copied from the
+  editor reopening the same portfolio (3 projects) in a fresh page
+  (`22-landing-brushed.png`).
 
 The frontend is type-checked and production-built with:
 

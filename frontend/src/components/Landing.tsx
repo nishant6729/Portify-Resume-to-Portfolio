@@ -106,6 +106,24 @@ export default function Landing({ onSubmit, serverError }: Props) {
         </div>
       </section>
 
+
+      {/* Marquee */}
+      <section aria-hidden className="overflow-hidden border-y border-line bg-ink py-3.5 -rotate-1 scale-[1.02]">
+        <div className="marquee-track flex w-max gap-8 whitespace-nowrap text-white font-display text-lg">
+          {[0, 1].map((copy) => (
+            <span key={copy} className="flex gap-8">
+              {["Projects", "Experience", "Skills with logos", "Certifications",
+                "GitHub links", "20 templates", "Live preview", "Shareable link",
+                "One-click download", "Doodles"].map((word) => (
+                <span key={word} className="flex items-center gap-8">
+                  {word} <span className="text-coral">✦</span>
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </section>
+
       {/* How it works */}
       <section id="how" className="max-w-7xl mx-auto px-4 sm:px-6 py-16 scroll-mt-24">
         <motion.div {...fadeUp}>
@@ -206,6 +224,90 @@ export default function Landing({ onSubmit, serverError }: Props) {
             </div>
           </motion.div>
         </div>
+      </section>
+
+
+      {/* Templates strip */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+        <motion.div {...fadeUp}>
+          <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Pick your vibe</p>
+          <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
+            Twenty looks. One upload.
+          </h2>
+          <p className="text-muted text-lg mt-4 max-w-2xl">
+            Minimal, corporate, terminal, bento, brutalist and more — every
+            template renders the same extracted data, recolours to your
+            palette and hides whatever your resume does not include.
+          </p>
+        </motion.div>
+        <div className="flex flex-wrap gap-2.5 mt-9">
+          {["Minimal Professional", "Modern Developer", "Creative Designer",
+            "Corporate Executive", "Glassmorphism", "Swiss Minimal",
+            "Tech Startup", "Terminal Developer", "Elegant Dark",
+            "Gradient Modern", "Editorial Portfolio", "Bento Grid",
+            "Timeline Professional", "Personal Brand", "Neo-Brutalist",
+            "Minimal Light", "Creative Agency", "Modern Resume",
+            "Developer Portfolio Pro", "Premium Glass Dark"].map((name, i) => (
+            <span key={name}
+              className={`rounded-full border px-4 py-2 font-semibold text-sm transition hover:-translate-y-0.5 ${
+                i % 5 === 0 ? "bg-ink text-white border-ink"
+                : i % 5 === 1 ? "bg-violet-soft text-violet border-violet/20"
+                : "bg-white border-line"}`}>
+              {name}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="bg-white border-y border-line">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+          <motion.div {...fadeUp}>
+            <p className="text-violet font-bold uppercase tracking-[0.16em] text-xs">Good questions</p>
+            <h2 className="font-display text-4xl sm:text-5xl font-semibold mt-3">Before you ask…</h2>
+          </motion.div>
+          <div className="mt-10 divide-y divide-line">
+            {[
+              ["What kind of resume works best?",
+               "Any text-based PDF from Word, Google Docs, Canva or LaTeX. Single-column, two-column and sidebar layouts all work, bold headings and hidden clickable links included. Scanned images get a clear message instead of made-up content."],
+              ["Is my resume stored anywhere?",
+               "No. The PDF is processed in memory and discarded. Your portfolio lives in your browser, and share links carry the data inside the link itself — no account, no server copy."],
+              ["What if something was parsed incorrectly?",
+               "The extraction preview shows every project, link and certificate before you choose a template, and the editor lets you fix fields, hide sections and reorder them with a live preview."],
+              ["Can I host it myself?",
+               "Yes — download the standalone ZIP or a single HTML file and drop it on any static host, then point your domain at it."],
+              ["Does it use AI?",
+               "No. Portify uses a deterministic parser, so the same resume always produces the same portfolio, and nothing is ever invented."],
+            ].map(([question, answer]) => (
+              <details key={question} className="group py-5">
+                <summary className="flex cursor-pointer items-center justify-between font-bold text-lg list-none">
+                  {question}
+                  <span className="text-violet transition group-open:rotate-45 text-2xl leading-none">+</span>
+                </summary>
+                <p className="text-muted mt-3 leading-relaxed max-w-3xl">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20 text-center">
+        <motion.div {...fadeUp}>
+          <h2 className="font-display text-4xl sm:text-6xl font-semibold">
+            Ready when your resume is.
+          </h2>
+          <p className="text-muted text-lg mt-4">
+            One upload. A portfolio you would actually be proud to send.
+          </p>
+          <a href="#upload"
+            className="inline-flex items-center gap-2 mt-8 rounded-full bg-violet text-white font-bold px-8 py-4 hover:shadow-lift transition">
+            Build my portfolio <ArrowRight size={18} />
+          </a>
+          <p className="text-muted text-sm mt-4">
+            Free, no account, nothing stored on our servers.
+          </p>
+        </motion.div>
       </section>
 
       <footer className="border-t border-line">
